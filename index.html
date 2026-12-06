@@ -520,6 +520,32 @@ select.text-input { font-size: 17px; appearance: auto; }
 @keyframes propSpin { 50% { transform: scaleX(-1); } }
 @media (prefers-reduced-motion: reduce) { .char .ch-prop, .speed-card.good, .speed-card.bad { animation: none; } }
 
+/* ---------- final vault ---------- */
+.vault-card { display: grid; gap: 14px; }
+.vault-card h2 { margin: 0; }
+.vault-card > p { margin: 0; line-height: 1.55; }
+.vault-door { justify-self: center; display: flex; gap: 12px; padding: 18px 22px; border-radius: 22px; background: radial-gradient(circle at 50% 30%, var(--steel-2), var(--steel) 75%); box-shadow: inset 0 0 0 6px rgba(255,255,255,.08), 0 8px 0 rgba(0,0,0,.25); }
+.vault-door.shake { animation: speedBad .4s ease-out; }
+.vdial { width: 64px; height: 80px; border-radius: 14px; border: 3px solid rgba(255,255,255,.18); background: var(--steel-face); color: var(--brass); font-family: var(--f-display); font-size: 44px; line-height: 1; cursor: pointer; }
+.vdial:not(.set) { color: rgba(255,255,255,.35); }
+.vdial.sel { border-color: var(--brass); box-shadow: 0 0 0 4px rgba(217,164,65,.35); }
+.vdial.bad { border-color: #e5484d; color: #ff8a8f; }
+.vclues { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 10px; }
+.vclue { display: grid; gap: 4px; justify-items: center; text-align: center; padding: 12px 10px; border-radius: 14px; border: 3px solid rgba(31,42,68,.14); background: var(--paper-2); color: var(--ink); cursor: pointer; font: inherit; }
+.vclue.sel { border-color: var(--brass); background: #fff6df; }
+.vclue.bad { border-color: #e5484d; background: #fde8e8; }
+.vnum { font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted-ink); }
+.veq { font-family: var(--f-display); font-size: clamp(26px, 6vw, 34px); line-height: 1.1; white-space: nowrap; }
+.vq { display: inline-block; min-width: 1.1em; padding: 0 .15em; border-radius: 8px; background: var(--brass); color: #fff; }
+.vgot { font-weight: 800; color: var(--muted-ink); }
+.vclue.bad .vgot { color: #c0352f; }
+.vkeys { max-width: 420px; justify-self: center; width: 100%; }
+.vault-open { display: flex; gap: 18px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.vault-door.open span { width: 52px; height: 64px; display: grid; place-items: center; border-radius: 12px; background: var(--steel-face); color: #7fe3a5; font-family: var(--f-display); font-size: 38px; }
+.vault-treasure { text-align: center; font-size: 64px; line-height: 1; animation: popIn .5s ease-out both; }
+.vault-treasure p { font-size: 18px; margin: 8px 0 0; }
+@media (prefers-reduced-motion: reduce) { .vault-door.shake, .vault-treasure { animation: none; } }
+
 /* ---------- lab / shop / treehouse ---------- */
 .lab-head h1 { color: var(--manila); font-size: clamp(30px, 5vw, 44px); }
 .lab-head p { margin-top: 0; }
@@ -2693,6 +2719,756 @@ function ownedCount() {
 }
 
 /* ============================================================
+   SEASON 6: THE TIME TUNNEL
+   Introduces Triple Lock safes (three-step problems: scene op 'three')
+   and the final vault (cases with `vault`). Mastermind: T (Tallulah).
+   ============================================================ */
+
+Object.assign(SUSPECTS, {
+  fifi: { e: '🐩', name: 'Duchess Fifi', short: 'Fifi', desc: 'Fancy collector of old treasures',
+    catch: 'How DARE you! I am a duchess!', cleared: 'Naturally. A duchess is always innocent.',
+    voice: { pitch: 1.2, rate: 0.9 } },
+  tobias: { e: '🐅', name: 'Tobias Tiger', short: 'Tobias', desc: 'Museum night guard',
+    catch: `Grrr! I'm the GUARD! I guard things, I don't take them!`, cleared: 'Grrr-eat. Back to my rounds.',
+    voice: { pitch: 0.7, rate: 0.95 } },
+  coco: { e: '🐒', name: 'Coco the Monkey', short: 'Coco', desc: 'Inventor of the Time Tunnel',
+    catch: `Ooh-ooh! I BUILT the tunnel! Why would I mess it up?`, cleared: 'Ooh-ooh-hooray!',
+    voice: { pitch: 1.5, rate: 1.2 } },
+  comet: { e: '🦸', name: 'Captain Comet', short: 'Comet', desc: 'Superhero visiting from the future',
+    catch: 'Impossible! Heroes never steal! I came from the future to HELP!', cleared: 'Justice wins again! Ha-HA!',
+    voice: { pitch: 0.85, rate: 1.05 } },
+});
+const TALLULAH = { e: '🐦‍🔥', name: 'Tallulah the Phoenix', voice: { pitch: 1.25, rate: 0.95 } };
+MASTERMINDS.tallulah = TALLULAH;
+
+Object.assign(THEMES, {
+  iceage:     { sky: ['#0e2238', '#2e5a7e'], floor: '#cfe2ee', props: ['🧊', '❄️', '🦴', '🏔️', '🌨️', '🪨'] },
+  pyramid:    { sky: ['#3a2410', '#8a5a22'], floor: '#d8b06a', props: ['🏺', '🌴', '📜', '🐍', '☀️', '🪲'] },
+  pirateship: { sky: ['#081a2e', '#1a3a5e'], floor: '#7a5432', props: ['⚓', '🗺️', '🦜', '🪙', '🧭', '🛢️'] },
+  westtown:   { sky: ['#3a1a10', '#a0522d'], floor: '#c89a5a', props: ['🌵', '🤠', '🐎', '🪕', '⭐', '🥾'] },
+  future:     { sky: ['#0a0a2a', '#2a1a5e'], floor: '#3a3a6a', props: ['🛸', '🤖', '🛰️', '🔋', '💾', '📡'] },
+  clocktower: { sky: ['#1a1426', '#3e3050'], floor: '#5a4a3a', props: ['⌛', '⚙️', '🕰️', '🔔', '🪜', '🧲'] },
+});
+
+/* word problems for Triple Lock safes in the Training Lab */
+const LAB_THREE_TEMPLATES = {
+  'mul-add-sub': [
+    { e: '🍪', text: 'Felix baked {a} trays with {b} cookies on each tray. Then he baked {c} more cookies. The team ate {e} cookies. How many cookies are left?' },
+    { e: '🖍️', text: 'There are {a} boxes with {b} crayons in each box. The teacher adds {c} more crayons. Then {e} crayons break. How many crayons still work?' },
+  ],
+  'mul-sub-add': [
+    { e: '🍎', text: 'A farmer picked {a} baskets with {b} apples in each basket. She sold {c} apples. Then she picked {e} more. How many apples does she have now?' },
+    { e: '🎈', text: 'Felix bought {a} bags with {b} balloons in each bag. Then {c} balloons popped. He bought {e} more balloons. How many balloons does he have?' },
+  ],
+  'div-add-sub': [
+    { e: '🍬', text: 'Share {N} candies equally into {d} bags. Add {c} more candies to one bag. Then eat {e} candies from that bag. How many candies are in that bag now?' },
+    { e: '🧩', text: 'Split {N} puzzle pieces equally among {d} detectives. Felix gives one detective {c} more pieces. That detective loses {e} pieces. How many does that detective have?' },
+  ],
+  'add-sub-add': [
+    { e: '📚', text: 'The library had {a} mystery books and got {b} more. Then {c} books were borrowed. Later, {e} new books arrived. How many books are on the shelf?' },
+    { e: '🐟', text: 'The aquarium had {a} fish and got {b} more. Then {c} fish moved to a new tank. Later, {e} baby fish hatched. How many fish are in the aquarium now?' },
+  ],
+};
+
+CASES.push(
+  /* ---------------- CASE 31 ---------------- */
+  {
+    id: 'iceage', season: 6, title: 'The Frozen Fossil', icon: '🦣', theme: 'iceage',
+    treasure: 'the Crystal Mammoth', culprit: 'tobias', vault: { e: '❄️', name: 'an icy cave vault' },
+    intro: `Back home in Starlight Town, the museum has a brand-new exhibit: the Time Tunnel! Coco the Monkey invented it, and it can take you to any time in history. But on opening night, alarms ring! Someone used the tunnel to sneak into the Ice Age and took the Crystal Mammoth, a sparkling statue the cave animals made long, long ago. Left behind is a note signed "T", with a tiny hourglass drawn under it, and a golden feather that feels warm. Felix holds it up. "This season, Detective, the safes have THREE locks. And every case ends with a vault. Let's go!"`,
+    scenes: [
+      { op: 'add', title: 'The Glacier Climb', place: 'The Great Glacier',
+        witness: { e: '🏔️', name: 'Peaky the Mountain', voice: { pitch: 0.55, rate: 0.8 },
+          quote: `I am very old and very cold. I have seen many climbers. This one climbed in a big hurry.` },
+        story: `Peaky the Mountain watched someone climb the Great Glacier in the middle of the night, carrying something heavy and sparkly. The climber took a rest halfway up, then kept going. Peaky counted every step in the snow. Every suspect has climbed the glacier on a museum tour, and each one took a different number of steps. "Add up both parts of the climb," says Felix, "and we'll know whose footsteps these are."`,
+        evidence: { e: '👣', label: 'big footprints in the snow' }, token: '👣',
+        problem: 'The thief climbed {a} steps up the glacier, rested, and then climbed {b} more steps. How many steps did the thief climb altogether?',
+        cat: { e: '🏔️', label: 'Glacier steps' }, out: ['coco'] },
+      { op: 'three', kind: 'mul-add-sub', title: 'The Campfire Sticks', place: 'The Cave Camp',
+        witness: { e: '🔥', name: 'Flicker the Campfire', voice: { pitch: 1.3, rate: 1.15 },
+          quote: `Crackle crackle! I keep the cave warm. Somebody used me to melt the ice around the statue!` },
+        story: `Flicker the Campfire saw the thief build a big fire to melt the ice around the Crystal Mammoth. The thief carried bundles of sticks, with the same number of sticks in every bundle. Then they found some extra sticks, and some sticks burned all the way up. Every suspect gathered sticks for the cave camp this week. "This is a Triple Lock," says Felix. "The first lock is the bundles. The second lock adds the extra sticks. The third lock takes away the burned ones."`,
+        evidence: { e: '🪵', label: 'a pile of sticks' }, token: '🪵',
+        problem: 'The thief carried {a} bundles with {b} sticks in each bundle. Then they found {c} more sticks. Then {e} sticks burned up. How many sticks were left?',
+        cat: { e: '🪵', label: 'Sticks left' }, out: [] },
+      { op: 'sub', title: 'The Snow Scoop', place: 'The Snowfield',
+        witness: { e: '🌨️', name: 'Flurry the Snow Cloud', voice: { pitch: 1.5, rate: 1.1 },
+          quote: `I snow every single night! But last night, somebody scooped up my nice fresh snow!` },
+        story: `Flurry the Snow Cloud snows on the snowfield every night. The thief scooped up snow to build a slide, so the heavy statue could slide down to the Time Tunnel. The museum has a snow gauge that measures how deep the snow is. Each suspect has made a snow slide on the snowfield before. "Work out how deep the snow is now," says Felix.`,
+        evidence: { e: '⛷️', label: 'a long snow slide' }, token: '❄️',
+        problem: 'The snow was {a} millimeters deep. The thief scooped away {b} millimeters. How deep is the snow now?',
+        cat: { e: '❄️', label: 'Snow left (mm)' }, out: ['comet'] },
+      { op: 'two', kind: 'div-add', title: 'The Fish Baskets', place: 'The Frozen Lake',
+        witness: { e: '🦴', name: 'Bonnie the Bone', voice: { pitch: 1.1, rate: 1.0 },
+          quote: `I'm just an old bone, lying by the lake. But I've got a great view of the fishing holes!` },
+        story: `Bonnie the Bone lies by the frozen lake. She saw the thief catch fish and share them equally into baskets for the cave animals, to keep them busy. Then the thief put some extra fish into their own basket for a midnight snack. Every suspect has gone ice fishing here. "This one is a Double Lock," says Felix. "First, the fish in each basket. Then add the extra fish."`,
+        evidence: { e: '🐟', label: 'fish baskets' }, token: '🐟',
+        problem: `The thief shared {N} fish equally into {d} baskets. Then they put {c} more fish into their own basket. How many fish are in the thief's basket?`,
+        cat: { e: '🐟', label: 'Fish in basket' }, out: ['fifi'] },
+    ],
+    alibis: {
+      fifi: `I was at the museum gift shop, buying a very expensive umbrella.`,
+      tobias: `Grrr... I was guarding the museum. All night. Mostly awake. Mostly.`,
+      coco: `Ooh-ooh! I was fixing a wobbly wire in the Time Tunnel!`,
+      comet: `I was flying over the city, saving cats from trees. Ha-HA!`,
+    },
+    confession: [
+      { art: '🐅🦣', line: `Grrr... a warm note said the Crystal Mammoth would make the museum's best guard statue ever.` },
+      { art: '🐅😴', line: `I get so sleepy on night shifts! I thought a big scary mammoth by the door would guard the museum for me while I napped.` },
+      { art: '🐅🙇', line: `But it belongs to the Ice Age animals. I'm sorry. I'll drink some warm milk and stay awake myself.` },
+    ],
+    ending: `Tobias carries the Crystal Mammoth back through the Time Tunnel, and the Ice Age animals cheer with a big trumpet-y roar. Back at the museum, Felix studies the golden feather. It's still warm, and it smells a little like birthday candles. "Detective," he says, "this feather is very, very old. Older than the Time Tunnel itself."`,
+    rNote: 'One treasure from every time. Tick, tock! — T', rClue: 'T leaves warm golden feathers.',
+  },
+
+  /* ---------------- CASE 32 ---------------- */
+  {
+    id: 'pyramid', season: 6, title: 'The Pyramid Puzzle', icon: '🪲', theme: 'pyramid',
+    treasure: 'the Golden Scarab', culprit: 'fifi', vault: { e: '🧱', name: 'a secret stone vault inside the pyramid' },
+    intro: `The Time Tunnel whooshes you all the way back to Ancient Egypt! The sun is hot, the sand is golden, and a brand-new pyramid shines in the desert. Inside it, the Golden Scarab, a shiny beetle made of gold, has gone missing from its stone shelf. The pyramid builders are very upset. On the shelf is another note signed "T", with a tiny hourglass, and a warm golden feather. Felix wipes the sand from his eyes. "Same thief, different time. Let's crack this, Detective."`,
+    scenes: [
+      { op: 'three', kind: 'add-sub-add', title: 'The Missing Scrolls', place: 'The Scroll Room',
+        witness: { e: '📜', name: 'Papyrus the Scroll', voice: { pitch: 0.9, rate: 0.9 },
+          quote: `I hold the secret map of the pyramid! And somebody read me very, very carefully last night.` },
+        story: `Papyrus the Scroll lives in the scroll room. The thief carried scrolls out of two rooms to a hideout, looking for the secret map. Some of the old scrolls crumbled to dust on the way. Then the thief brought in fake scrolls, so nobody would notice the gaps! Every suspect visited the scroll room on a tour. "Triple Lock," says Felix. "First, add both rooms. Next, take away the crumbled scrolls. Last, add the fake ones."`,
+        evidence: { e: '📜', label: 'a pile of scrolls' }, token: '📜',
+        problem: 'The thief took {a} scrolls from one room and {b} scrolls from another room. Then {c} scrolls crumbled to dust. Then the thief added {e} fake scrolls. How many scrolls are in the hideout?',
+        cat: { e: '📜', label: 'Scrolls in the hideout' }, out: ['tobias'] },
+      { op: 'mul', title: 'The Date Baskets', place: 'The Palm Garden',
+        witness: { e: '🌴', name: 'Palmer the Palm Tree', voice: { pitch: 0.8, rate: 0.95 },
+          quote: `I sway in the breeze all day. Last night, someone shook me so hard, my dates fell down!` },
+        story: `Palmer the Palm Tree grows in the pyramid garden. The thief shook dates out of the palm trees and packed them into baskets, with the same number in every basket, as snacks for the long trip home. Every suspect picked dates in the palm garden this week. "Count up all the dates," says Felix, "and we'll see whose basket-packing this matches."`,
+        evidence: { e: '🧺', label: 'baskets of dates' }, token: '🌴',
+        problem: 'The thief filled {a} baskets with {b} dates in each basket. How many dates did they pick?',
+        cat: { e: '🧺', label: 'Dates picked' }, out: [] },
+      { op: 'two', kind: 'mul-sub', title: 'The Oil Lamps', place: 'The Dark Hallway',
+        witness: { e: '🪔', name: 'Lumi the Oil Lamp', voice: { pitch: 1.25, rate: 1.0 },
+          quote: `I light the dark hallway. Someone lit lots of lamps, and then blew some out. How rude!` },
+        story: `Lumi the Oil Lamp lights the dark hallway inside the pyramid. The thief set out rows of lamps to see the way, with the same number in each row. Then the thief blew some lamps out, so nobody outside would see the glow. Every suspect has carried lamps through this hallway. "Double Lock," says Felix. "First the rows of lamps, then take away the ones blown out."`,
+        evidence: { e: '🕯️', label: 'smoky lamps' }, token: '🪔',
+        problem: 'The thief set out {a} rows with {b} lamps in each row. Then they blew out {c} lamps. How many lamps were still lit?',
+        cat: { e: '🪔', label: 'Lamps still lit' }, out: ['coco'] },
+      { op: 'div', title: 'The Water Jugs', place: 'The Pyramid Door',
+        witness: { e: '🏺', name: 'Amphora the Vase', voice: { pitch: 1.15, rate: 0.95 },
+          quote: `I hold the cool water for the builders. Someone poured all of it into jugs and took it away!` },
+        story: `Amphora the Vase sits by the pyramid door. Before leaving, the thief poured her water equally into jugs for the hot walk back to the Time Tunnel. Every suspect filled water jugs here this week, and each one always pours their own way. "Find the cups in each jug," says Felix, "and we'll find our thief."`,
+        evidence: { e: '💧', label: 'drips of water' }, token: '💧',
+        problem: 'The thief poured {N} cups of water equally into {d} jugs. How many cups of water went into each jug?',
+        cat: { e: '💧', label: 'Cups per jug' }, out: ['comet'] },
+    ],
+    alibis: {
+      fifi: `Moi? I was resting in the shade. A duchess never gets sandy.`,
+      tobias: `Grrr. I was guarding the Time Tunnel door. Nobody got past me. I think.`,
+      coco: `Ooh-ooh! I was checking the tunnel's sand filter. Sand gets EVERYWHERE!`,
+      comet: `I was teaching the pyramid builders to fly! They said no, thank you.`,
+    },
+    confession: [
+      { art: '🐩🪲', line: `Oh, fine. A warm note said the Golden Scarab would be the shiniest thing in my whole collection.` },
+      { art: '🐩💎', line: `I collect beautiful old things! And nothing is older or more beautiful than a real Egyptian scarab. I simply had to have it.` },
+      { art: '🐩😳', line: `But it belongs in its pyramid, not my cabinet. I'm sorry. I'll collect photos instead.` },
+    ],
+    ending: `Fifi puts the Golden Scarab back on its stone shelf, and the pyramid builders give her a little clay scarab to keep instead. She says it's the nicest thing in her whole collection. Felix looks at the new golden feather. "Two feathers, two times in history," he says. "Our thief can travel through time without the tunnel. And they fly."`,
+    rNote: 'Every age I have seen, I keep a little piece. — T', rClue: 'T can fly, and T has lived a very long time.',
+  },
+
+  /* ---------------- CASE 33 ---------------- */
+  {
+    id: 'pirateship', season: 6, title: 'The Pirate Ship Pickle', icon: '🗺️', theme: 'pirateship',
+    treasure: `the Captain's Golden Spyglass`, culprit: 'coco', vault: { e: '🧰', name: 'a locked sea chest' },
+    intro: `Splash! The Time Tunnel drops you onto the deck of a pirate ship, sailing the sparkly sea long ago. The friendly pirates are upset. Captain Seashell's Golden Spyglass, the one that can see all the way to the edge of the world, has vanished from her cabin! Pinned to the mast is a note signed "T", with a tiny hourglass and a warm golden feather. "Ahoy, Detective," says Felix, holding on to his hat. "Let's find that spyglass before the next big wave!"`,
+    scenes: [
+      { op: 'two', kind: 'add-sub', title: 'The Gold Coins', place: 'The Treasure Hold',
+        witness: { e: '🧭', name: 'Needle the Compass', voice: { pitch: 1.2, rate: 1.05 },
+          quote: `I always point north. But last night I spun around and pointed right at the thief!` },
+        story: `Needle the Compass lives in the treasure hold. He saw the thief scoop gold coins out of two treasure chests to fill a pouch, so they could pay the parrots to keep quiet. Then some coins fell through a crack in the floor into the sea! Every suspect carries a coin pouch on the ship. "Double Lock," says Felix. "First add both chests. Then take away the coins that fell."`,
+        evidence: { e: '🪙', label: 'scattered gold coins' }, token: '🪙',
+        problem: 'The thief took {a} coins from one chest and {b} coins from another chest. Then {c} coins fell into the sea. How many coins are in the pouch?',
+        cat: { e: '🪙', label: 'Coins in pouch' }, out: ['fifi'] },
+      { op: 'sub', title: 'The Juice Barrel', place: 'The Galley',
+        witness: { e: '🛢️', name: 'Barrels the Barrel', voice: { pitch: 0.7, rate: 0.9 },
+          quote: `Glug glug! I'm full of apple juice. Well, I WAS full. Somebody was very thirsty.` },
+        story: `Barrels the Barrel sits in the ship's kitchen. The thief stopped for a big drink of apple juice after the sneaky climb to the captain's cabin. The barrel has a line on the side that shows how much juice is inside. Every suspect drank from this barrel this week, and the cook kept track. "Work out how much juice is left," says Felix.`,
+        evidence: { e: '🧃', label: 'sticky juice cups' }, token: '🧃',
+        problem: 'The barrel had {a} milliliters of apple juice. The thief drank {b} milliliters. How much juice is left?',
+        cat: { e: '🧃', label: 'Juice left (ml)' }, out: ['tobias'] },
+      { op: 'three', kind: 'mul-sub-add', title: 'The Orange Crates', place: 'The Main Deck',
+        witness: { e: '🏴‍☠️', name: 'Jolly the Flag', voice: { pitch: 1.0, rate: 1.1 },
+          quote: `Yo ho! I wave at the top of the mast. From up here, I saw EVERYTHING on the deck.` },
+        story: `Jolly the Flag flies at the top of the mast. He saw the thief stack crates of oranges on the deck, with the same number of oranges in every crate, to build a wall to hide behind. Then a wave splashed, and some oranges rolled away! The thief picked up a few more oranges from the deck. Every suspect has stacked orange crates here. "Triple Lock," says Felix. "First the crates, then take away the ones that rolled away, then add the ones picked up."`,
+        evidence: { e: '🍊', label: 'rolling oranges' }, token: '🍊',
+        problem: 'The thief stacked {a} crates with {b} oranges in each crate. Then {c} oranges rolled away. Then the thief picked up {e} oranges from the deck. How many oranges did the thief have?',
+        cat: { e: '🍊', label: 'Oranges' }, out: [] },
+      { op: 'mul', title: 'The Rope Ladders', place: 'The Crow\'s Nest',
+        witness: { e: '⚓', name: 'Anchor Andy', voice: { pitch: 0.6, rate: 0.85 },
+          quote: `I'm heavy. I stay at the bottom. But I felt every tug on those ropes last night.` },
+        story: `Anchor Andy holds the ship still in the water. Last night, he felt the thief climb the rope ladders up to the crow's nest to hide the spyglass. Every ladder had the same number of knots. Each suspect has climbed these ladders on a ship tour. "Count every knot the thief climbed," says Felix, "and match the tour records."`,
+        evidence: { e: '🪢', label: 'knotted rope ladders' }, token: '🪢',
+        problem: 'The thief climbed {a} rope ladders with {b} knots on each ladder. How many knots did they climb?',
+        cat: { e: '🪢', label: 'Knots climbed' }, out: ['comet'] },
+    ],
+    alibis: {
+      fifi: `I was in my cabin, being seasick. Very elegantly.`,
+      tobias: `Grrr. I was guarding the plank. Nobody walked it.`,
+      coco: `Ooh-ooh! I was... swinging on the ropes. For fun! Not for spyglasses!`,
+      comet: `I was flying beside the ship, racing the seagulls. I won!`,
+    },
+    confession: [
+      { art: '🐒🔭', line: `Ooh... a warm note said the Golden Spyglass could see into the future!` },
+      { art: '🐒⚙️', line: `I wanted to make my Time Tunnel even better, so I could visit the future too. I thought the spyglass would help me build it.` },
+      { art: '🐒🙇', line: `But I should have asked the captain. I'm sorry. Inventors should share, not swipe.` },
+    ],
+    ending: `Coco gives the Golden Spyglass back to Captain Seashell, who laughs and lets Coco take one peek. It can't see the future after all, but it CAN see the little island where the pirates are having a picnic, and everyone is invited! Back at the ship's mast, Felix finds the third feather. It glows a little in the dark, like a candle. "Feathers that glow and stay warm," Felix whispers. "I've read about a bird like that..."`,
+    rNote: 'Soon it will be the most special day. Tick, tock! — T', rClue: 'T glows warm, like a candle.',
+  },
+
+  /* ---------------- CASE 34 ---------------- */
+  {
+    id: 'westtown', season: 6, title: 'The Wild West Showdown', icon: '🤠', theme: 'westtown',
+    treasure: `the Sheriff's Silver Star`, culprit: 'comet', vault: { e: '🏦', name: 'the old bank vault' },
+    intro: `Yee-haw! The Time Tunnel takes you to a dusty little town in the Wild West. Tumbleweeds roll down the street, and a piano plays in the corner. But Sheriff Sally Skunk is very worried. Her Silver Star, the badge that every sheriff in town has worn for a hundred years, is missing! On her desk is a note signed "T", with a tiny hourglass and another warm golden feather. Felix tips his hat. "Let's round up some clues, partner."`,
+    scenes: [
+      { op: 'mul', title: 'The Lasso Loops', place: 'The Corral',
+        witness: { e: '🌵', name: 'Spike the Cactus', voice: { pitch: 0.75, rate: 0.85 },
+          quote: `Don't hug me. Nobody ever hugs me. But I'll help you, Detective. From a distance.` },
+        story: `Spike the Cactus stands beside the corral. He saw the thief practice with lassos to grab the Silver Star from the sheriff's hook. Every lasso had the same number of loops. Each suspect took a lasso lesson at the corral this week. "Count up all the loops," says Felix, "and we'll match the lessons."`,
+        evidence: { e: '🪢', label: 'tangled lassos' }, token: '🪢',
+        problem: 'The thief made {a} lassos with {b} loops in each lasso. How many loops is that?',
+        cat: { e: '🪢', label: 'Lasso loops' }, out: ['tobias'] },
+      { op: 'three', kind: 'div-add-sub', title: 'The Bean Pots', place: 'The Campfire Cookout',
+        witness: { e: '🪕', name: 'Twang the Banjo', voice: { pitch: 1.1, rate: 1.1 },
+          quote: `Twang-a-twang! I play songs at the cookout. Last night, somebody cooked up a real sneaky plan.` },
+        story: `Twang the Banjo plays at the cookout. The thief shared beans equally into pots, to keep the cowpokes busy eating. Then the thief added extra beans to their own pot. Then they ate some of them! Every suspect had a pot of beans at the cookout. "Triple Lock," says Felix. "First share the beans. Next add the extra. Last take away the ones they ate."`,
+        evidence: { e: '🍲', label: 'pots of beans' }, token: '🫘',
+        problem: `The thief shared {N} beans equally into {d} pots. Then they added {c} more beans to their own pot. Then they ate {e} beans. How many beans are in the thief's pot?`,
+        cat: { e: '🫘', label: 'Beans in pot' }, out: ['coco'] },
+      { op: 'add', title: 'The Boot Prints', place: 'Main Street',
+        witness: { e: '🥾', name: 'Boots the Boot', voice: { pitch: 0.9, rate: 1.0 },
+          quote: `I got left on the porch. Lucky me! I saw the thief walk right past, stomp stomp stomp.` },
+        story: `Boots the Boot sits on a porch on Main Street. He watched the thief walk from the sheriff's office to the bank, and then from the bank to the stable. The dusty street kept every footprint. Every suspect has walked down Main Street this week. "Add up both walks," says Felix.`,
+        evidence: { e: '👢', label: 'dusty boot prints' }, token: '👣',
+        problem: 'The thief walked {a} steps to the bank, and then {b} steps to the stable. How many steps did they walk altogether?',
+        cat: { e: '👢', label: 'Steps walked' }, out: [] },
+      { op: 'two', kind: 'mul-add', title: 'The Wanted Posters', place: 'The Post Office',
+        witness: { e: '🌪️', name: 'Whirly the Dust Devil', voice: { pitch: 1.4, rate: 1.3 },
+          quote: `Whoooosh! I spin around town all day. I blew a pile of posters everywhere!` },
+        story: `Whirly the Dust Devil spins around town. He saw the thief carry stacks of posters out of the post office, with the same number in every stack, and then grab some loose ones too. The thief wanted to cover the windows so nobody could see inside the bank! Every suspect has bought posters at the post office. "Double Lock," says Felix. "First the stacks, then add the loose ones."`,
+        evidence: { e: '📃', label: 'blowing posters' }, token: '📃',
+        problem: 'The thief carried {a} stacks with {b} posters in each stack. Then they grabbed {c} loose posters. How many posters did they take?',
+        cat: { e: '📃', label: 'Posters' }, out: ['fifi'] },
+    ],
+    alibis: {
+      fifi: `I was buying a cowgirl hat. It is very, very fancy.`,
+      tobias: `Grrr. I was guarding the jail. It was empty. Boring!`,
+      coco: `Ooh-ooh! I was riding a mechanical bull I built! Ow.`,
+      comet: `Ha-HA! I was... standing very heroically. Somewhere. Not at the bank.`,
+    },
+    confession: [
+      { art: '🦸⭐', line: `A warm note said real heroes need a shiny star badge. And I didn't have one!` },
+      { art: '🦸😳', line: `In the future, every hero has a badge. I lost mine on the way here, and I didn't want anyone to think I wasn't a real hero.` },
+      { art: '🦸🙏', line: `But taking somebody else's badge isn't heroic at all. I'm sorry. A real hero tells the truth.` },
+    ],
+    ending: `Captain Comet pins the Silver Star back on Sheriff Sally. Then she makes him an honorary deputy, with a little tin star of his own! He's never been so proud. Felix spreads out all four golden feathers. "Ice Age, Egypt, pirates, Wild West," he says. "Our thief has lived through all of them. Detective, I think T might be a phoenix!"`,
+    rNote: 'Nearly a thousand years. Almost my special day! — T', rClue: 'T might be a phoenix!',
+  },
+
+  /* ---------------- CASE 35 ---------------- */
+  {
+    id: 'future', season: 6, title: 'The Future City Fiasco', icon: '🚀', theme: 'future',
+    treasure: 'the Hover-Key', culprit: 'tobias', vault: { e: '💠', name: 'a laser-lock vault' },
+    intro: `Zoom! This time the Time Tunnel goes forward, all the way to the Future City! Hover-cars zip between shining towers, and friendly robots wave hello. But the city is stuck: the Hover-Key, which keeps every hover-car floating, has been stolen! The hover-cars are bumping along the ground. A note signed "T" is stuck to the city gate, with a tiny hourglass and a warm golden feather. "Even in the future!" Felix says. "Come on, Detective. Let's crack this case."`,
+    scenes: [
+      { op: 'three', kind: 'mul-add-sub', title: 'The Glow-Sticks', place: 'The Sky Bridge',
+        witness: { e: '🛰️', name: 'Orbit the Satellite', voice: { pitch: 1.0, rate: 1.1 },
+          quote: `Beep-boop! I circle the city all night. My cameras saw a bright glowing trail!` },
+        story: `Orbit the Satellite watches the city from space. He saw the thief light up the sky bridge with glow-sticks, so they could find their way in the dark. The glow-sticks came in packs, with the same number in each pack. The thief also found some extra glow-sticks. Then some of them faded out. Every suspect bought glow-sticks in the city. "Triple Lock," says Felix. "The packs first. Then add the extra ones. Then take away the faded ones."`,
+        evidence: { e: '✨', label: 'a glowing trail' }, token: '✨',
+        problem: 'The thief opened {a} packs with {b} glow-sticks in each pack. Then they found {c} more glow-sticks. Then {e} glow-sticks faded out. How many glow-sticks were still glowing?',
+        cat: { e: '✨', label: 'Glow-sticks glowing' }, out: ['comet'] },
+      { op: 'div', title: 'The Robot Batteries', place: 'The Robot Garage',
+        witness: { e: '🔋', name: 'Sparky the Battery', voice: { pitch: 1.6, rate: 1.25 },
+          quote: `Bzzt! I'm fully charged and ready to help! The thief used my friends to power up the robots!` },
+        story: `Sparky the Battery lives in the robot garage. The thief shared energy units equally among the guard robots, so the robots would go to sleep in a happy, full-charged nap. Every suspect has charged robots in this garage, and each one always shares the energy their own way. "Find out how much energy each robot got," says Felix.`,
+        evidence: { e: '🔌', label: 'a tangle of chargers' }, token: '🔋',
+        problem: 'The thief shared {N} energy units equally among {d} robots. How many energy units did each robot get?',
+        cat: { e: '🔋', label: 'Energy per robot' }, out: ['fifi'] },
+      { op: 'two', kind: 'div-add', title: 'The Secret Messages', place: 'The Radio Tower',
+        witness: { e: '📡', name: 'Dishy the Antenna', voice: { pitch: 0.95, rate: 1.0 },
+          quote: `I listen to every message in the city. Last night, I heard a very sneaky beep-beep-beep.` },
+        story: `Dishy the Antenna sits on top of the radio tower. The thief sent beeps from the tower, shared equally into messages, to tell the hover-cars to park. Then the thief added some extra beeps to the last message, to switch off the city alarms! Every suspect has sent messages from this tower. "Double Lock," says Felix. "First, the beeps in each message. Then add the extra beeps."`,
+        evidence: { e: '📻', label: 'beeping radios' }, token: '📡',
+        problem: 'The thief shared {N} beeps equally into {d} messages. Then they added {c} extra beeps to the last message. How many beeps were in the last message?',
+        cat: { e: '📡', label: 'Beeps' }, out: [] },
+      { op: 'sub', title: 'The Hover-Board', place: 'The Getaway Lane',
+        witness: { e: '💾', name: 'Floppy the Disk', voice: { pitch: 1.2, rate: 1.05 },
+          quote: `I'm very old for the future. Nobody uses me anymore! But I remember everything I see.` },
+        story: `Floppy the Disk lives in a museum of old things in the Future City. He saw the thief zoom away on a hover-board with the Hover-Key. Every hover-board has a battery meter. Each suspect has ridden a hover-board in the city, and each one finished with a different amount of battery left. "Work out where the battery meter stopped," says Felix.`,
+        evidence: { e: '🛹', label: 'hover-board tracks' }, token: '🔢',
+        problem: 'The hover-board battery started at {a}. The getaway used {b}. What does the battery meter show now?',
+        cat: { e: '🔢', label: 'Battery left' }, out: ['coco'] },
+    ],
+    alibis: {
+      fifi: `I was shopping for a robot butler. They are SO helpful.`,
+      tobias: `Grrr... I was guarding the Time Tunnel. From the inside. Of a hover-car.`,
+      coco: `Ooh-ooh! I was meeting other inventors! Their gadgets are amazing!`,
+      comet: `I was visiting my old school, Hero Academy! Ha-HA!`,
+    },
+    confession: [
+      { art: '🐅🔑', line: `Grrr... it's me again. A warm note said the Hover-Key could make anything float.` },
+      { art: '🐅🛋️', line: `My chair at the museum is so uncomfortable. I wanted a floating chair, so I could guard the museum while floating comfortably!` },
+      { art: '🐅🙇', line: `I'm sorry. The whole city needs the key, and I only needed a cushion. I'll buy a cushion.` },
+    ],
+    ending: `Tobias gives back the Hover-Key, and every hover-car in the Future City zooms up into the air again. The robots give Tobias a gift: the comfiest, squishiest cushion ever made. Then Felix finds the last golden feather, and a little invitation tucked beside it. It says: "Come to the Clock Tower. Tomorrow is a VERY special day. — T"`,
+    rNote: 'See you at the Clock Tower. Bring a hat! — T', rClue: 'T wants everyone at the Clock Tower.',
+  },
+
+  /* ---------------- CASE 36 ---------------- */
+  {
+    id: 'clocktower', season: 6, title: 'The Clock Tower Countdown', icon: '⌛', theme: 'clocktower',
+    treasure: 'the Clock of Ages', culprit: 'fifi', finale: true, mastermind: 'tallulah', finaleBadge: 't_unmasked',
+    vault: { e: '🔒', name: 'the clock tower vault' },
+    intro: `Back in Starlight Town, the museum's Clock Tower holds the Clock of Ages, the magic clock that makes the Time Tunnel work. Tonight, the clock has stopped, and the Clock of Ages is gone! Without it, the Time Tunnel will close forever. A note flutters down from the top of the tower: "Come and find me before midnight! — T". Felix looks up at the stopped hands. "Five times in history, five golden feathers. This is it, Detective. Let's find T."`,
+    scenes: [
+      { op: 'two', kind: 'mul-sub', title: 'The Sand Jars', place: 'The Hourglass Room',
+        witness: { e: '⌛', name: 'Grainy the Hourglass', voice: { pitch: 1.0, rate: 0.85 },
+          quote: `Trickle, trickle. I count the time, one grain at a time. And I counted every sneaky step.` },
+        story: `Grainy the Hourglass lives in the hourglass room. The thief scooped sand into jars, with the same number of scoops in every jar, to fill a giant hourglass of their own. Then some sand spilled on the floor! Every suspect has filled sand jars on a museum tour. "Double Lock," says Felix. "First the jars, then take away the spilled scoops."`,
+        evidence: { e: '⏳', label: 'spilled sand' }, token: '⏳',
+        problem: 'The thief filled {a} jars with {b} scoops of sand in each jar. Then {c} scoops spilled. How many scoops of sand did they keep?',
+        cat: { e: '⏳', label: 'Scoops of sand' }, out: ['comet'] },
+      { op: 'three', kind: 'add-sub-add', title: 'The Clock Gears', place: 'The Gear Room',
+        witness: { e: '⚙️', name: 'Cogsworth the Gear', voice: { pitch: 0.75, rate: 0.9 },
+          quote: `Click, click, click. I turn and turn. Somebody took my gear friends and swapped them around!` },
+        story: `Cogsworth the Gear turns inside the clock tower. The thief took gears from two shelves to build a little clock of their own. Some of the gears were broken, so the thief threw them out. Then the thief added shiny golden gears instead. Every suspect has peeked into the gear room. "Triple Lock," says Felix. "Add both shelves. Take away the broken gears. Then add the golden ones."`,
+        evidence: { e: '⚙️', label: 'scattered gears' }, token: '⚙️',
+        problem: 'The thief took {a} gears from one shelf and {b} gears from another shelf. Then they threw out {c} broken gears. Then they added {e} golden gears. How many gears are in the thief\'s clock?',
+        cat: { e: '⚙️', label: 'Gears in the clock' }, out: ['tobias'] },
+      { op: 'mul', title: 'The Screw Trays', place: 'The Workbench',
+        witness: { e: '🧲', name: 'Maggie the Magnet', voice: { pitch: 1.3, rate: 1.05 },
+          quote: `Everything metal sticks to me! So when the thief came by, all the screws jumped right on!` },
+        story: `Maggie the Magnet sits on the clock maker's workbench. The thief sorted screws into trays, with the same number in every tray, to take the Clock of Ages out of the wall. Every suspect has helped at this workbench. "Count all the screws," says Felix, "and match the workbench notes."`,
+        evidence: { e: '🔩', label: 'trays of screws' }, token: '🔩',
+        problem: 'The thief filled {a} trays with {b} screws in each tray. How many screws did they sort?',
+        cat: { e: '🔩', label: 'Screws' }, out: [] },
+      { op: 'add', title: 'The Tower Stairs', place: 'The Top of the Tower',
+        witness: { e: '🪜', name: 'Rungs the Ladder', voice: { pitch: 0.9, rate: 0.95 },
+          quote: `Step on me, step on me! Somebody did. All the way up, with very fancy feet.` },
+        story: `Rungs the Ladder leans at the top of the tower. The thief climbed the long staircase, stopped on the landing, and then climbed the ladder all the way to the clock face. Rungs heard every step. Every suspect has climbed the tower before, and the museum counts everyone's steps. "Add up the whole climb," says Felix. "Then we'll know who T really is."`,
+        evidence: { e: '👠', label: 'fancy footprints' }, token: '👣',
+        problem: 'The thief climbed {a} steps up the staircase and then {b} more steps up the ladder. How many steps did they climb altogether?',
+        cat: { e: '🪜', label: 'Steps climbed' }, out: ['coco'] },
+    ],
+    alibis: {
+      fifi: `I was at the hairdresser, getting my fur extra, EXTRA fluffy. Achoo. I mean, ahem.`,
+      tobias: `Grrr. I was guarding the tower door. On my new cushion.`,
+      coco: `Ooh-ooh! I was trying to fix the Time Tunnel. It's going wobbly!`,
+      comet: `I was flying around the tower looking for clues! I found a pigeon.`,
+    },
+    unmask: {
+      art: '🐩➡️🐦‍🔥',
+      line: `Felix notices that Duchess Fifi's enormous fluffy hair is glowing, just a little. He gives it a gentle tug... and out flutter golden feathers, warm as candles! It's a PHOENIX!`,
+      note: `The real Duchess Fifi was stuck at the hairdresser all night. Her fur is VERY fluffy now.`,
+    },
+    confession: [
+      { art: '🐦‍🔥🎂', line: `Oh! You found me. I'm Tallulah. I'm a phoenix, and I've lived for almost one thousand years.` },
+      { art: '🐦‍🔥⏳', line: `Every friend I made in every time in history is gone now. Nobody remembers my birthday anymore. So I took one treasure from every time, to throw myself a party with my memories.` },
+      { art: '🐦‍🔥🙏', line: `I sent the warm notes, and I tricked everyone. I'm so sorry. I just didn't want to spend my thousandth birthday alone.` },
+    ],
+    ending: `Tallulah puts the Clock of Ages back, and the tower chimes at midnight. The Time Tunnel glows again! Then everyone has the same idea at once: SURPRISE! Coco, Tobias, Fifi, Captain Comet, and all your old friends throw Tallulah the biggest birthday party in history, with a cake shaped like an hourglass. Now Tallulah is the official Keeper of the Time Tunnel, and she visits all her old times with new friends. And you, Detective, receive the Golden Hourglass of Starlight Town.`,
+    rNote: 'Best. Birthday. Ever. Thank you! — T', rClue: 'T is Tallulah the Phoenix!',
+  },
+);
+
+SEASONS.push({ n: 6, title: 'The Time Tunnel', who: 'T', suspects: ['fifi', 'tobias', 'coco', 'comet'], finale: 35,
+  boardIntro: 'Warm golden feathers and notes signed <b>T</b> keep turning up all through history. This season brings Triple Lock safes and a final vault in every case!',
+  boardSolved: '🐦‍🔥 Mystery solved! T is <b>Tallulah the Phoenix</b>, now the Keeper of the Time Tunnel.',
+  award: 'Golden Hourglass of Starlight Town', seal: '⏳', villain: 'Tallulah the Phoenix' });
+
+['fifi', 'tobias', 'coco', 'comet'].forEach(id => { SUSPECTS[id].voice.role = id; });
+TALLULAH.voice.role = 'tallulah';
+CASES.filter(c => c.season === 6).forEach(c => c.scenes.forEach(s => { s.witness.voice.role = 'w:' + s.witness.name; }));
+
+/* ============================================================
+   SEASON 7: THE MIDNIGHT EXPRESS
+   A sleeper train journey. Two Triple Locks in every case, plus the
+   final vault. Mastermind: X (Xena the black cat).
+   ============================================================ */
+
+Object.assign(SUSPECTS, {
+  caspian: { e: '🐪', name: 'Caspian Camel', short: 'Caspian', desc: 'Strong luggage porter',
+    catch: 'Oof! I carry bags, not secrets!', cleared: 'Phew. Back to the bags.',
+    voice: { pitch: 0.75, rate: 0.9 } },
+  rufus: { e: '🐕', name: 'Rufus the Conductor', short: 'Rufus', desc: 'Strict train conductor',
+    catch: `Tickets, please! And NO, I did not do it!`, cleared: 'All aboard! Thank you, Detective.',
+    voice: { pitch: 0.85, rate: 1.05 } },
+  nori: { e: '🥷', name: 'Nori the Ninja', short: 'Nori', desc: 'Silent acrobat',
+    catch: `(Nori bows very quietly and shakes their head.)`, cleared: '(Nori bows, then does a happy backflip.)',
+    voice: { pitch: 1.1, rate: 0.9 } },
+  pearl: { e: '👸', name: 'Princess Pearl', short: 'Pearl', desc: 'Royal passenger with lots of luggage',
+    catch: `Excuse me! Royals don't steal. We already HAVE things!`, cleared: 'How delightful. Do carry on.',
+    voice: { pitch: 1.3, rate: 0.95 } },
+});
+const XENA = { e: '🐈‍⬛', name: 'Xena the Black Cat', voice: { pitch: 1.1, rate: 0.95 } };
+MASTERMINDS.xena = XENA;
+
+Object.assign(THEMES, {
+  station:    { sky: ['#14182a', '#2e3454'], floor: '#5a5048', props: ['🚉', '🧳', '🕰️', '🎫', '🗞️', '🛎️'] },
+  diningcar:  { sky: ['#2a1418', '#5a2a30'], floor: '#7a3a3a', props: ['🍽️', '🥐', '🍵', '🍰', '🥄', '🕯️'] },
+  tunnel:     { sky: ['#0a0a10', '#22222e'], floor: '#3a3430', props: ['⛰️', '🔦', '🪵', '🌲', '🛤️', '⛏️'] },
+  desertrail: { sky: ['#3a1c10', '#b0602a'], floor: '#d8a060', props: ['🏜️', '🌵', '🪃', '🌅', '💧', '🦎'] },
+  snowbridge: { sky: ['#14243a', '#4a6a8e'], floor: '#e2ecf4', props: ['🌉', '❄️', '🧣', '⛄', '🌲', '🛷'] },
+  terminal:   { sky: ['#10102a', '#3a2a6a'], floor: '#4a4060', props: ['🚂', '🎆', '🎐', '🎺', '🌙', '🎉'] },
+});
+
+CASES.push(
+  /* ---------------- CASE 37 ---------------- */
+  {
+    id: 'station', season: 7, title: 'The Platform Puzzle', icon: '🚉', theme: 'station',
+    treasure: 'the Golden Ticket', culprit: 'caspian', vault: { e: '🔐', name: 'a locked luggage trunk' },
+    intro: `Toot toot! The Midnight Express is a grand sleeper train that travels all night across the whole land, to the Grand Starlight Celebration at Moonbeam Terminal. You and Felix are invited! But just before the train leaves, the station master gasps. The Golden Ticket, the only ticket that opens the gates of the celebration, has vanished from its glass box! In its place is a note with a little paw print, signed "X". Felix narrows his eyes. "A mystery on a train, Detective. Every case will have Triple Locks AND a vault. All aboard!"`,
+    scenes: [
+      { op: 'three', kind: 'mul-add-sub', title: 'The Suitcase Carts', place: 'Platform One',
+        witness: { e: '🧳', name: 'Tagg the Suitcase', voice: { pitch: 1.05, rate: 1.05 },
+          quote: `I've been to every city in the land! But I've never seen a sneakier luggage trick than this.` },
+        story: `Tagg the Suitcase sat on the platform and watched the thief pile up suitcases to make a hiding spot. The suitcases came on carts, with the same number of suitcases on every cart. Then a few more suitcases arrived. Then some suitcases were loaded onto another train! Every suspect moved luggage on this platform. "Triple Lock," says Felix. "First the carts. Then add the new ones. Then take away the ones that left."`,
+        evidence: { e: '🛒', label: 'luggage carts' }, token: '🧳',
+        problem: 'The thief pushed {a} carts with {b} suitcases on each cart. Then {c} more suitcases arrived. Then {e} suitcases were loaded onto another train. How many suitcases were left on the platform?',
+        cat: { e: '🧳', label: 'Suitcases on the platform' }, out: ['rufus'] },
+      { op: 'add', title: 'The Newspaper Stand', place: 'The Station Hall',
+        witness: { e: '🗞️', name: 'Newsy the Newspaper', voice: { pitch: 1.2, rate: 1.15 },
+          quote: `Extra, extra! Read all about it! Golden Ticket goes missing! Well, that's what I'll say tomorrow.` },
+        story: `Newsy the Newspaper lives at the station's newspaper stand. The thief bought newspapers to hide behind, one pile in the morning and another pile at night. The stand keeps a list of every sale. Every suspect bought newspapers at this stand today. "Add up both piles," says Felix, "and match the list."`,
+        evidence: { e: '📰', label: 'a stack of newspapers' }, token: '📰',
+        problem: 'The thief bought {a} newspapers in the morning and {b} newspapers at night. How many newspapers did they buy?',
+        cat: { e: '📰', label: 'Newspapers' }, out: [] },
+      { op: 'two', kind: 'add-sub', title: 'The Ticket Punch', place: 'The Ticket Window',
+        witness: { e: '🎫', name: 'Punchy the Ticket', voice: { pitch: 1.5, rate: 1.2 },
+          quote: `Click-click! I get a hole punched in me every trip. I'm full of holes! And full of clues.` },
+        story: `Punchy the Ticket was at the ticket window. The thief punched lots of pretend tickets, in two big batches, to confuse the ticket machine. Then some of the tickets were given back for a refund. Every suspect has used the ticket punch this week. "Double Lock," says Felix. "Add both batches, then take away the refunded tickets."`,
+        evidence: { e: '🎟️', label: 'punched tickets' }, token: '🎫',
+        problem: 'The thief punched {a} tickets and then {b} more tickets. Then {c} tickets were refunded. How many punched tickets were left?',
+        cat: { e: '🎫', label: 'Tickets punched' }, out: ['pearl'] },
+      { op: 'three', kind: 'div-add-sub', title: 'The Peppermint Bowls', place: 'The Waiting Room',
+        witness: { e: '🛎️', name: 'Ringo the Bell', voice: { pitch: 1.35, rate: 1.0 },
+          quote: `Ding! I ring when the train arrives. Last night, I rang for a very sneaky passenger.` },
+        story: `Ringo the Bell sits on the counter in the waiting room. The thief shared peppermints equally into bowls, so the passengers would stay busy munching. Then the thief added extra peppermints to one bowl, their own. Then they ate some! Every suspect has filled peppermint bowls in the waiting room. "Triple Lock," says Felix. "Share them, add the extra, then take away the eaten ones."`,
+        evidence: { e: '🍬', label: 'peppermint wrappers' }, token: '🍬',
+        problem: `The thief shared {N} peppermints equally into {d} bowls. Then they added {c} more peppermints to their own bowl. Then they ate {e} peppermints. How many peppermints are in the thief's bowl?`,
+        cat: { e: '🍬', label: 'Peppermints in the bowl' }, out: ['nori'] },
+    ],
+    alibis: {
+      caspian: `Oof. I was loading bags. Heavy bags. So many bags.`,
+      rufus: `I was checking the timetable. The Midnight Express is NEVER late!`,
+      nori: `(Nori points to the roof of the train and does a cartwheel.)`,
+      pearl: `I was choosing which of my forty hats to wear on the train.`,
+    },
+    confession: [
+      { art: '🐪🎫', line: `Oof... a note with a paw print said the Golden Ticket would let me ride the train as a passenger, instead of carrying bags.` },
+      { art: '🐪🛏️', line: `I've carried luggage on the Midnight Express for years, and I've never once slept in a comfy sleeper bed. I wanted just one night off.` },
+      { art: '🐪🙇', line: `But it isn't my ticket. I'm sorry. I should have just asked for a night off.` },
+    ],
+    ending: `Caspian gives back the Golden Ticket. Then Rufus the Conductor has an idea, and gives Caspian a real sleeper cabin for the whole trip! Somebody else will carry the bags tonight. The train toots and pulls out of the station. Felix holds up the note. "A tiny paw print," he says. "Soft and silent. Our X is somewhere on this train."`,
+    rNote: 'You will never see me coming. — X', rClue: 'X leaves soft, tiny paw prints.',
+  },
+
+  /* ---------------- CASE 38 ---------------- */
+  {
+    id: 'diningcar', season: 7, title: 'The Dining Car Dilemma', icon: '🍽️', theme: 'diningcar',
+    treasure: 'the Royal Silver Teapot', culprit: 'pearl', vault: { e: '🗄️', name: 'the dining car cupboard vault' },
+    intro: `The Midnight Express rumbles through the night. In the dining car, the tables have white cloths, and the chef makes the best soup in the land. Tonight, everyone was going to have tea from the Royal Silver Teapot, a teapot that keeps tea warm for a whole day. But the teapot is gone! Under a teacup is a note with a paw print, signed "X". Felix sniffs the air. "Tea, croissants, and a mystery. Let's get cracking, Detective."`,
+    scenes: [
+      { op: 'two', kind: 'mul-add', title: 'The Teacup Trays', place: 'The Tea Cart',
+        witness: { e: '🍵', name: 'Matcha the Teacup', voice: { pitch: 1.3, rate: 1.0 },
+          quote: `I'm a very calm teacup. But last night, I was rattling on my saucer! Somebody was in a hurry.` },
+        story: `Matcha the Teacup lives on the tea cart. The thief carried trays of teacups, with the same number on every tray, to set a pretend tea party and keep everyone busy. Then they grabbed some extra cups too. Every suspect has used the tea cart on this trip. "Double Lock," says Felix. "First the trays, then add the extra cups."`,
+        evidence: { e: '☕', label: 'rattling teacups' }, token: '🍵',
+        problem: 'The thief carried {a} trays with {b} teacups on each tray. Then they grabbed {c} extra teacups. How many teacups did they carry?',
+        cat: { e: '🍵', label: 'Teacups' }, out: ['caspian'] },
+      { op: 'three', kind: 'add-sub-add', title: 'The Strawberry Cake', place: 'The Dessert Table',
+        witness: { e: '🍰', name: 'Shortcake the Cake', voice: { pitch: 1.55, rate: 1.1 },
+          quote: `I'm the prettiest cake on the whole train! Somebody messed with my strawberries.` },
+        story: `Shortcake the Cake sits on the dessert table. The thief put strawberries on top of her, from two baskets, to make the dessert look extra fancy and distract the chef. Then the thief ate some strawberries. Then they added more strawberries to cover the gaps! Every suspect decorated a cake in the dining car this week. "Triple Lock," says Felix. "Add both baskets, take away the eaten ones, then add the new ones."`,
+        evidence: { e: '🍓', label: 'strawberry stems' }, token: '🍓',
+        problem: 'The thief put {a} strawberries from one basket and {b} from another basket on the cake. Then they ate {c} strawberries. Then they added {e} more. How many strawberries are on the cake?',
+        cat: { e: '🍓', label: 'Strawberries on the cake' }, out: ['rufus'] },
+      { op: 'div', title: 'The Soup Bowls', place: 'The Kitchen',
+        witness: { e: '🥄', name: 'Spoony the Spoon', voice: { pitch: 1.1, rate: 1.05 },
+          quote: `I stir the soup every night. Last night, someone stirred it, and then they served it all out!` },
+        story: `Spoony the Spoon works in the kitchen. The thief ladled soup equally into bowls for everyone in the dining car, so they'd all be busy slurping. Every suspect has served soup on this train, and each one always pours their own way. "Find the spoonfuls in each bowl," says Felix.`,
+        evidence: { e: '🍲', label: 'soup bowls' }, token: '🥄',
+        problem: 'The thief shared {N} spoonfuls of soup equally into {d} bowls. How many spoonfuls went into each bowl?',
+        cat: { e: '🥄', label: 'Spoonfuls per bowl' }, out: [] },
+      { op: 'three', kind: 'mul-sub-add', title: 'The Croissant Baskets', place: 'The Bakery Counter',
+        witness: { e: '🥐', name: 'Claude the Croissant', voice: { pitch: 0.9, rate: 0.95 },
+          quote: `Ooh la la! I'm flaky, but I'm not a liar. I saw who was at the bakery counter.` },
+        story: `Claude the Croissant was cooling on the bakery counter. The thief filled baskets with croissants, with the same number in every basket, to carry the teapot hidden underneath. Then they sold some croissants to sleepy passengers. Then the chef baked some more, and the thief took those too! Every suspect has carried croissant baskets on the train. "Triple Lock," says Felix. "Baskets first. Take away the sold ones. Then add the new ones."`,
+        evidence: { e: '🧺', label: 'croissant crumbs' }, token: '🥐',
+        problem: 'The thief filled {a} baskets with {b} croissants in each basket. Then they sold {c} croissants. Then they took {e} more croissants. How many croissants did they have?',
+        cat: { e: '🥐', label: 'Croissants' }, out: ['nori'] },
+    ],
+    alibis: {
+      caspian: `Oof. I was asleep in my new cabin. Snoring, probably.`,
+      rufus: `I was punching tickets in the sleeper car. Click, click.`,
+      nori: `(Nori mimes doing a handstand on top of the train.)`,
+      pearl: `I was... having tea. With my OWN teapot. Which is not silver. Ahem.`,
+    },
+    confession: [
+      { art: '👸🫖', line: `Oh, very well. A paw-print note said the Royal Silver Teapot belongs with a real royal.` },
+      { art: '👸👑', line: `I'm a princess! I thought a royal teapot should be in my royal cabin. Everyone else could just drink lemonade.` },
+      { art: '👸😳', line: `That was very un-royal of me. I'm sorry. A true princess shares her tea.` },
+    ],
+    ending: `Pearl gives back the Royal Silver Teapot, and then pours tea for everyone in the dining car, herself! It's the nicest tea party the train has ever had. But Felix finds something on the cupboard door: a few short black hairs, soft and silky. "Not a camel's, not a dog's," he says. "Detective, X might have whiskers."`,
+    rNote: 'Silent as a shadow. Purr-fectly sneaky. — X', rClue: 'X leaves soft black hairs behind.',
+  },
+
+  /* ---------------- CASE 39 ---------------- */
+  {
+    id: 'tunnel', season: 7, title: 'The Mountain Tunnel Mystery', icon: '⛰️', theme: 'tunnel',
+    treasure: 'the Silver Train Whistle', culprit: 'rufus', vault: { e: '⛏️', name: `a miner's locked strongbox` },
+    intro: `The Midnight Express chugs into a long, dark tunnel under the mountains. Everything goes black! When the train comes out the other side, the Silver Train Whistle is gone. Without it, the train can't toot at the crossings, and that's not safe at all. The train has to stop at the old mining camp. Stuck to the window is a note with a paw print, signed "X". Felix switches on his flashlight. "In the dark, a thief can hide. But not from us."`,
+    scenes: [
+      { op: 'three', kind: 'div-add-sub', title: 'The Flashlight Batteries', place: 'The Supply Car',
+        witness: { e: '🔦', name: 'Beam the Flashlight', voice: { pitch: 1.2, rate: 1.1 },
+          quote: `Click! I light up the dark. And in the dark tunnel, I caught a glimpse of the thief!` },
+        story: `Beam the Flashlight lives in the supply car. Before the tunnel, the thief shared batteries equally into flashlight boxes. Then the thief added extra batteries to their own box. Then some batteries ran out in the dark! Every suspect has packed flashlight boxes on the train. "Triple Lock," says Felix. "Share them. Add the extras. Take away the used-up ones."`,
+        evidence: { e: '🔋', label: 'used batteries' }, token: '🔋',
+        problem: `The thief shared {N} batteries equally into {d} boxes. Then they added {c} more batteries to their own box. Then {e} batteries ran out. How many batteries are left in the thief's box?`,
+        cat: { e: '🔋', label: 'Batteries' }, out: ['pearl'] },
+      { op: 'sub', title: 'The Speed Counter', place: 'The Engine',
+        witness: { e: '🌲', name: 'Pine the Tree', voice: { pitch: 0.7, rate: 0.85 },
+          quote: `I stand by the tracks. I watch the train go by every night. Last night, it slowed down very strangely.` },
+        story: `Pine the Tree stands by the tracks outside the tunnel. He noticed the train slow down right in the middle of the tunnel, so the thief could hop between the cars! The engine has a speed counter that records every change. Every suspect has driven the train for a little while on this trip. "Work out the speed after it slowed down," says Felix.`,
+        evidence: { e: '🛞', label: 'squeaky wheels' }, token: '🔢',
+        problem: 'The speed counter showed {a}. Then the train slowed down by {b}. What did the speed counter show then?',
+        cat: { e: '🔢', label: 'Speed counter' }, out: [] },
+      { op: 'three', kind: 'mul-add-sub', title: 'The Firewood Piles', place: 'The Coal Tender',
+        witness: { e: '🪵', name: 'Logan the Log', voice: { pitch: 0.8, rate: 0.9 },
+          quote: `I'm next in line for the fire! Luckily, the thief got distracted and forgot about me.` },
+        story: `Logan the Log sits in the wood car behind the engine. The thief stacked piles of logs, with the same number in every pile, to make a hiding place in the dark. Then they added a few more logs. Then some logs went into the fire to keep the train going! Every suspect has stacked wood on this trip. "Triple Lock," says Felix. "Piles first, add the extra logs, then take away the burned ones."`,
+        evidence: { e: '🪵', label: 'stacked logs' }, token: '🪵',
+        problem: 'The thief stacked {a} piles with {b} logs in each pile. Then they added {c} more logs. Then {e} logs went into the fire. How many logs were left?',
+        cat: { e: '🪵', label: 'Logs left' }, out: ['caspian'] },
+      { op: 'two', kind: 'div-add', title: 'The Track Bolts', place: 'The Tracks',
+        witness: { e: '🛤️', name: 'Rails the Track', voice: { pitch: 0.65, rate: 0.9 },
+          quote: `Clickety-clack. The train rolls over me all night. I felt somebody jump off and climb back on!` },
+        story: `Rails the Track runs through the mountain tunnel. The thief hopped off the train and checked the track bolts, sharing them equally into toolboxes. Then they added extra bolts to their own toolbox. Every suspect has helped fix the tracks on this trip. "Double Lock," says Felix. "First the bolts in each box, then add the extra ones."`,
+        evidence: { e: '🔩', label: 'loose bolts' }, token: '🔩',
+        problem: `The thief shared {N} bolts equally into {d} toolboxes. Then they added {c} more bolts to their own toolbox. How many bolts are in the thief's toolbox?`,
+        cat: { e: '🔩', label: 'Bolts' }, out: ['nori'] },
+    ],
+    alibis: {
+      caspian: `Oof. I was in my sleeper cabin. It was so dark, I thought it was bedtime.`,
+      rufus: `I was... in the engine. Driving. Very carefully. Ahem.`,
+      nori: `(Nori points at their eyes, then at the dark, and shrugs.)`,
+      pearl: `I was screaming. It was very dark. Royals don't like the dark.`,
+    },
+    confession: [
+      { art: '🐕🎶', line: `Ahem. A paw-print note said the Silver Train Whistle plays the most beautiful tune in the whole land.` },
+      { art: '🐕😢', line: `I've been a conductor for twenty years, and they never let me blow the whistle. Only the engine driver gets to! I just wanted one turn.` },
+      { art: '🐕🙇', line: `I'm sorry, everyone. Rules are rules, even for conductors. Especially for conductors.` },
+    ],
+    ending: `Rufus gives back the Silver Train Whistle. Then the engine driver smiles, hands it right back, and tells him to give it a try. TOOT TOOT! Rufus's tail wags like crazy. Back on the train, Felix finds paw prints going along the ceiling of the dark tunnel car. "Only a very good climber walks upside down," he says. "And only a cat can see that well in the dark."`,
+    rNote: 'I see everything in the dark. — X', rClue: 'X can see in the dark.',
+  },
+
+  /* ---------------- CASE 40 ---------------- */
+  {
+    id: 'desertrail', season: 7, title: 'The Desert Express', icon: '☀️', theme: 'desertrail',
+    treasure: 'the Sapphire Water Jewel', culprit: 'nori', vault: { e: '🪨', name: 'a stone safe in the oasis' },
+    intro: `By morning, the Midnight Express is crossing the great desert. It's hot outside, so the train stops at the Oasis Station to fill up with water. The water there comes from a magic fountain, powered by the Sapphire Water Jewel. But the fountain has stopped! The jewel is gone. On the fountain's edge sits a note with a paw print, signed "X". Felix fans his face with his hat. "Hot sand, missing water, and our silent thief. Let's crack it, Detective."`,
+    scenes: [
+      { op: 'two', kind: 'mul-sub', title: 'The Water Buckets', place: 'The Fountain',
+        witness: { e: '🏜️', name: 'Dune the Desert', voice: { pitch: 0.6, rate: 0.8 },
+          quote: `I am wide, and dry, and very patient. I watched someone carry water away from the fountain.` },
+        story: `Dune the Desert stretches all around the oasis. The thief filled buckets with water from the fountain, with the same number of cups in every bucket, before taking the jewel. Then some water spilled on the hot sand and dried up! Every suspect has filled water buckets at the oasis. "Double Lock," says Felix. "First the buckets, then take away the spilled cups."`,
+        evidence: { e: '🪣', label: 'wet buckets' }, token: '💧',
+        problem: 'The thief filled {a} buckets with {b} cups of water in each bucket. Then {c} cups spilled. How many cups of water were left?',
+        cat: { e: '💧', label: 'Cups of water' }, out: ['rufus'] },
+      { op: 'three', kind: 'add-sub-add', title: 'The Raindrop Jars', place: 'The Water Tower',
+        witness: { e: '💧', name: 'Drip the Raindrop', voice: { pitch: 1.7, rate: 1.2 },
+          quote: `Plip! I'm the last raindrop in the desert. Everybody is very happy to see me.` },
+        story: `Drip the Raindrop lives in the water tower. The thief collected raindrops into a jar from two pipes, to keep cool on the getaway. Then some drops dried up in the sun. Then a little cloud rained more drops into the jar! Every suspect has a raindrop jar from the water tower. "Triple Lock," says Felix. "Add both pipes. Take away the dried ones. Then add the new rain."`,
+        evidence: { e: '🫙', label: 'a damp jar' }, token: '💧',
+        problem: 'The thief collected {a} raindrops from one pipe and {b} from another pipe. Then {c} raindrops dried up. Then {e} more raindrops fell in. How many raindrops are in the jar?',
+        cat: { e: '💧', label: 'Raindrops' }, out: ['pearl'] },
+      { op: 'mul', title: 'The Boomerang Throws', place: 'The Sand Dunes',
+        witness: { e: '🪃', name: 'Boomer the Boomerang', voice: { pitch: 1.2, rate: 1.25 },
+          quote: `I always come back! Every single time! And this time, I came back with a clue.` },
+        story: `Boomer the Boomerang was thrown again and again over the dunes, to knock the jewel off the fountain without leaving footprints! Every throw made the same number of spins in the air. Each suspect has played with boomerangs at the oasis. "Count all the spins," says Felix.`,
+        evidence: { e: '🌀', label: 'boomerang marks in the sand' }, token: '🪃',
+        problem: 'The thief threw the boomerang {a} times, and it spun {b} times on every throw. How many spins is that?',
+        cat: { e: '🪃', label: 'Spins' }, out: [] },
+      { op: 'three', kind: 'mul-add-sub', title: 'The Sunflower Seeds', place: 'The Garden Car',
+        witness: { e: '🌅', name: 'Dawn the Sunrise', voice: { pitch: 1.2, rate: 0.9 },
+          quote: `Good morning! I come up every day, and this morning, I saw a sneaky shadow by the garden car.` },
+        story: `Dawn the Sunrise peeked over the dunes this morning. The thief planted rows of sunflower seeds in the garden car, with the same number in each row, to hide the jewel in the soil. Then they added some extra seeds. Then the birds ate some! Every suspect has planted seeds in the garden car. "Triple Lock," says Felix. "Rows first. Add the extra seeds. Take away the ones the birds ate."`,
+        evidence: { e: '🌻', label: 'freshly planted seeds' }, token: '🌻',
+        problem: 'The thief planted {a} rows with {b} seeds in each row. Then they added {c} more seeds. Then birds ate {e} seeds. How many seeds were left?',
+        cat: { e: '🌻', label: 'Seeds' }, out: ['caspian'] },
+    ],
+    alibis: {
+      caspian: `Oof! I love the desert. I was resting in the shade. Camels know how.`,
+      rufus: `I was blowing the whistle at every crossing. TOOT!`,
+      nori: `(Nori does a very slow, very quiet bow. Then looks away.)`,
+      pearl: `I was buying a sun hat. My forty-first hat.`,
+    },
+    confession: [
+      { art: '🥷💎', line: `(in a tiny, quiet voice) A paw-print note said the jewel would make a perfect prize for an acrobat.` },
+      { art: '🥷🤸', line: `I wanted to win the Acrobat Championship. I thought a shiny jewel on my costume would make the judges notice me.` },
+      { art: '🥷🙇', line: `I'm sorry. It was silly. The judges should notice my flips, not a stolen jewel.` },
+    ],
+    ending: `Nori puts the Sapphire Water Jewel back, and the fountain sprays cool water high into the air. Everybody runs through it, laughing! But Felix is thinking. "Nori stole the jewel," he says, "but Nori hardly ever talks. Our X has been talking to everyone in notes. X is someone else, someone still on this train."`,
+    rNote: 'You are close, Detective. But I am closer. — X', rClue: 'X is still hiding on the train.',
+  },
+
+  /* ---------------- CASE 41 ---------------- */
+  {
+    id: 'snowbridge', season: 7, title: 'The Snowy Bridge Standoff', icon: '🏔️', theme: 'snowbridge',
+    treasure: 'the Snowflake Crown', culprit: 'caspian', vault: { e: '🧊', name: 'a frozen ice vault' },
+    intro: `On the last night of the trip, the Midnight Express climbs into snowy mountains and crosses the Great Snowy Bridge. Snow Queen Isla is riding the train with her Snowflake Crown, which keeps the bridge frozen strong. Halfway across, the crown disappears! The bridge starts to creak. The train stops on the far side, just in time. Frozen to the window is a note with a paw print, signed "X". Felix pulls on his scarf. "Brrr. One more case before the finale, Detective. Let's go."`,
+    scenes: [
+      { op: 'three', kind: 'mul-sub-add', title: 'The Snowball Carts', place: 'The Bridge Entrance',
+        witness: { e: '🌉', name: 'Archie the Bridge', voice: { pitch: 0.55, rate: 0.8 },
+          quote: `Creeeak. I am very old and very strong. But last night, I felt a very strange wobble.` },
+        story: `Archie the Bridge stretches across the snowy valley. The thief filled carts with snowballs, with the same number in every cart, to make a snowy wall on the bridge. Then some snowballs melted near the warm engine. Then the thief made a few more! Every suspect has made snowballs on this trip. "Triple Lock," says Felix. "Carts first, then take away the melted ones, then add the new ones."`,
+        evidence: { e: '⚪', label: 'a wall of snowballs' }, token: '❄️',
+        problem: 'The thief filled {a} carts with {b} snowballs in each cart. Then {c} snowballs melted. Then the thief made {e} more. How many snowballs were in the wall?',
+        cat: { e: '❄️', label: 'Snowballs' }, out: ['nori'] },
+      { op: 'two', kind: 'add-sub', title: 'The Knitted Scarf', place: 'The Sleeper Car',
+        witness: { e: '🧣', name: 'Scarfy the Scarf', voice: { pitch: 1.15, rate: 1.0 },
+          quote: `I keep everyone's neck warm! But somebody unraveled me a little bit. Ouch.` },
+        story: `Scarfy the Scarf hangs in the sleeper car. The thief knitted a long scarf in two parts, to wrap up the Snowflake Crown and hide its sparkle. Then some stitches came undone! Every suspect has knitted on the train to pass the time. "Double Lock," says Felix. "Add both parts, then take away the stitches that came undone."`,
+        evidence: { e: '🧶', label: 'a ball of yarn' }, token: '🧶',
+        problem: 'The thief knitted {a} stitches and then {b} more stitches. Then {c} stitches came undone. How many stitches are in the scarf?',
+        cat: { e: '🧶', label: 'Stitches' }, out: ['rufus'] },
+      { op: 'div', title: 'The Mitten Bags', place: 'The Coat Room',
+        witness: { e: '❄️', name: 'Crystal the Snowflake', voice: { pitch: 1.6, rate: 1.1 },
+          quote: `Every snowflake is different, and so is every thief! I landed right on this one's nose.` },
+        story: `Crystal the Snowflake drifted into the coat room. The thief shared mittens equally into bags, so the crown could be hidden in one of them. Every suspect has packed mitten bags on this trip, and each one always shares them their own way. "Find the mittens in each bag," says Felix.`,
+        evidence: { e: '🧤', label: 'bags of mittens' }, token: '🧤',
+        problem: 'The thief shared {N} mittens equally into {d} bags. How many mittens went into each bag?',
+        cat: { e: '🧤', label: 'Mittens per bag' }, out: [] },
+      { op: 'three', kind: 'div-add-sub', title: 'The Hot Cocoa', place: 'The Cocoa Cart',
+        witness: { e: '⛄', name: 'Chilly the Snowman', voice: { pitch: 0.95, rate: 0.9 },
+          quote: `I'm too cold for hot cocoa, but I LOVE watching it! Especially the marshmallows.` },
+        story: `Chilly the Snowman stood by the cocoa cart at the bridge stop. The thief shared marshmallows equally into mugs of hot cocoa, to keep everyone cozy and distracted. Then they added extra marshmallows to their own mug, and then they ate some! Every suspect drank hot cocoa at the cart. "Triple Lock," says Felix. "Share them, add the extra, take away the eaten ones."`,
+        evidence: { e: '☕', label: 'mugs of cocoa' }, token: '☕',
+        problem: `The thief shared {N} marshmallows equally into {d} mugs. Then they added {c} more marshmallows to their own mug. Then they ate {e}. How many marshmallows are in the thief's mug?`,
+        cat: { e: '☕', label: 'Marshmallows' }, out: ['pearl'] },
+    ],
+    alibis: {
+      caspian: `Oof! I was... sleeping. I'm a passenger now! Passengers sleep.`,
+      rufus: `I was checking that the bridge was safe. It was not!`,
+      nori: `(Nori points to the roof, mimes shivering, and does a sad little flip.)`,
+      pearl: `I was wearing three coats. It's very cold for a princess.`,
+    },
+    confession: [
+      { art: '🐪👑', line: `Oof... it's me again. A paw-print note said the Snowflake Crown could make snow anywhere, even in the desert.` },
+      { art: '🐪🏜️', line: `The desert is SO hot! I wanted to take the crown back home, so my family could build snowmen for the very first time.` },
+      { art: '🐪🙇', line: `But the bridge needs it, and everyone on the train could have fallen. I'm sorry. That was a heavy mistake.` },
+    ],
+    ending: `Caspian gives the Snowflake Crown back to Snow Queen Isla, and the bridge freezes strong again. The queen gives Caspian a snow globe to bring home to his family, so they can see snow any time. As the train pulls away, Felix finds the last note, held down by a ball of yarn. On the back is a drawing of a cat face with whiskers. "X is a cat," Felix whispers. "And tomorrow, we'll unmask her."`,
+    rNote: 'Meet me at Moonbeam Terminal. Last stop! — X', rClue: 'X is a cat!',
+  },
+
+  /* ---------------- CASE 42 ---------------- */
+  {
+    id: 'terminal', season: 7, title: 'The Moonbeam Terminal', icon: '🌙', theme: 'terminal',
+    treasure: 'the Starlight Lantern', culprit: 'nori', finale: true, mastermind: 'xena', finaleBadge: 'x_unmasked',
+    vault: { e: '🎁', name: 'a giant gift-box vault' },
+    intro: `At last, the Midnight Express pulls into Moonbeam Terminal for the Grand Starlight Celebration! All your old friends are here waiting: Professor Remainder, Mister Mimic, the Great Zero, the Whisker Twins, Smolder, and Tallulah. Everyone is ready to light the Starlight Lantern, which shines so bright it can be seen from every town. But the lantern is gone! Taped to the stage is the last note: "One more case, Detective. Can you catch me? — X". "Every friend we've ever met is here," says Felix with a grin. "Let's finish this, Detective."`,
+    scenes: [
+      { op: 'three', kind: 'add-sub-add', title: 'The Party Lights', place: 'The Grand Hall',
+        witness: { e: '🚂', name: 'Puffer the Engine', voice: { pitch: 0.6, rate: 0.9 },
+          quote: `Choo! I pulled this train all the way here. I saw a sneaky shadow jump off before I even stopped!` },
+        story: `Puffer the Engine rested at the platform. The thief hung party lights in the Grand Hall, from two big boxes, to make everyone look up at the ceiling. Then some lights flickered out. Then the thief hung a few more, to make the hall extra bright and dazzling! Every suspect helped decorate for the celebration. "Triple Lock," says Felix. "Add both boxes. Take away the flickered ones. Add the new ones."`,
+        evidence: { e: '💡', label: 'strings of party lights' }, token: '💡',
+        problem: 'The thief hung {a} lights from one box and {b} lights from another box. Then {c} lights flickered out. Then they hung {e} more lights. How many lights are shining?',
+        cat: { e: '💡', label: 'Lights shining' }, out: ['caspian'] },
+      { op: 'two', kind: 'mul-add', title: 'The Trumpet Band', place: 'The Bandstand',
+        witness: { e: '🎺', name: 'Tooty the Trumpet', voice: { pitch: 1.4, rate: 1.15 },
+          quote: `Ta-da-DAAA! I'm ready for the big song! But somebody snuck into the band.` },
+        story: `Tooty the Trumpet waited on the bandstand. The thief lined up the band in rows, with the same number of players in each row, plus a few extra players at the front, to block everyone's view of the lantern. Every suspect played in the band at the rehearsal. "Double Lock," says Felix. "First the rows, then add the extra players."`,
+        evidence: { e: '🎼', label: 'scattered sheet music' }, token: '🎺',
+        problem: 'The thief lined up {a} rows with {b} band players in each row. Then {c} extra players stood at the front. How many band players were there?',
+        cat: { e: '🎺', label: 'Band players' }, out: ['pearl'] },
+      { op: 'three', kind: 'mul-add-sub', title: 'The Wind Chimes', place: 'The Garden Terrace',
+        witness: { e: '🎐', name: 'Chime the Wind Chime', voice: { pitch: 1.5, rate: 1.0 },
+          quote: `Tinkle, tinkle. I sing whenever the wind blows. And I heard very soft paws go by.` },
+        story: `Chime the Wind Chime hangs on the garden terrace. The thief hung wind chimes in groups, with the same number of chimes in each group, so their tinkling would cover up the sound of soft paws. Then they added a few more chimes. Then some chimes blew away in the wind! Every suspect hung chimes for the celebration. "Triple Lock," says Felix. "Groups first. Add the extra chimes. Take away the ones that blew away."`,
+        evidence: { e: '🍃', label: 'tangled chime strings' }, token: '🎐',
+        problem: 'The thief hung {a} groups with {b} chimes in each group. Then they added {c} more chimes. Then {e} chimes blew away. How many chimes are left?',
+        cat: { e: '🎐', label: 'Chimes left' }, out: [] },
+      { op: 'sub', title: 'The Fireworks', place: 'The Rooftop',
+        witness: { e: '🎆', name: 'Sparkle the Firework', voice: { pitch: 1.6, rate: 1.25 },
+          quote: `Fizz, pop, BANG! I was supposed to go off at midnight. Somebody set me off early!` },
+        story: `Sparkle the Firework waited on the rooftop for midnight. The thief launched fireworks early, so everyone would look up while they climbed down with the lantern. The rooftop has a firework counter. Every suspect helped set up fireworks, and the counter shows how many were left after each turn. "Work out what the counter shows now," says Felix. "Then we'll know who X really is."`,
+        evidence: { e: '🧨', label: 'used firework tubes' }, token: '🎆',
+        problem: 'The firework counter showed {a}. The thief launched {b} fireworks. What does the counter show now?',
+        cat: { e: '🎆', label: 'Fireworks left' }, out: ['rufus'] },
+    ],
+    alibis: {
+      caspian: `Oof! I was carrying everyone's party presents. So many presents!`,
+      rufus: `I was blowing the whistle. TOOT! Everyone loves it now.`,
+      nori: `(Nori bows, very quietly. A tiny tail swishes behind the costume. Swish.)`,
+      pearl: `I was pouring tea for the Whisker Twins. They drink very small cups.`,
+    },
+    unmask: {
+      art: '🥷➡️🐈‍⬛',
+      line: `Felix notices something swishing behind Nori's costume. A tail! He gently lifts the ninja mask... and out pop two pointy ears and long, silky whiskers. It's a black cat!`,
+      note: `The real Nori was asleep in a hammock in the baggage car the whole time, dreaming about backflips.`,
+    },
+    confession: [
+      { art: '🐈‍⬛🌙', line: `Mrow... you caught me. I'm Xena. Everybody thinks black cats are bad luck.` },
+      { art: '🐈‍⬛🚂', line: `Whenever I sit down on a train, everyone moves away. So I thought, if everyone thinks I'm trouble, I'll be the sneakiest trouble ever. I sent the notes, and I tricked everybody.` },
+      { art: '🐈‍⬛🙏', line: `But it didn't make me feel lucky at all. I'm sorry. I just wanted someone to sit next to me.` },
+    ],
+    ending: `Xena gives back the Starlight Lantern. Then Princess Pearl pats the seat beside her. "Come sit with me," she says. Rufus makes Xena the official Lucky Mascot of the Midnight Express, and she rides up front by the headlight every night. Then everyone lights the Starlight Lantern together, and it glows over the whole land. Every friend from every season cheers for you. And you, Detective, receive the Platinum Conductor's Badge, for solving the greatest train mystery ever.`,
+    rNote: 'Thanks for being my lucky friend. Purr! — X', rClue: 'X is Xena, a black cat!',
+  },
+);
+
+SEASONS.push({ n: 7, title: 'The Midnight Express', who: 'X', suspects: ['caspian', 'rufus', 'nori', 'pearl'], finale: 41,
+  boardIntro: 'Notes with a tiny paw print, signed <b>X</b>, keep turning up all over the train. Two Triple Locks and a vault in every case!',
+  boardSolved: '🐈‍⬛ Mystery solved! X is <b>Xena the Black Cat</b>, now the Lucky Mascot of the Midnight Express.',
+  award: `Platinum Conductor's Badge`, seal: '🚂', villain: 'Xena the Black Cat' });
+
+['caspian', 'rufus', 'nori', 'pearl'].forEach(id => { SUSPECTS[id].voice.role = id; });
+XENA.voice.role = 'xena';
+CASES.filter(c => c.season === 7).forEach(c => c.scenes.forEach(s => { s.witness.voice.role = 'w:' + s.witness.name; }));
+
+/* ============================================================
+   Seasons 6–7 rewards: badges for the new masterminds, Triple Locks
+   and final vaults, plus a few new things for the Treehouse.
+   ============================================================ */
+Object.values(SHOP).flat().forEach(it => { delete it.isNew; });
+
+BADGES.push(
+  { id: 't_unmasked', e: '🐦‍🔥', name: 'Birthday Surprise', desc: 'Reveal who T really is.' },
+  { id: 'x_unmasked', e: '🐈‍⬛', name: 'Lucky Catch', desc: 'Reveal who X really is.' },
+  { id: 'triple_lock', e: '🗝️', name: 'Triple Threat', desc: 'Crack 10 Triple Lock safes.' },
+  { id: 'vault_cracker', e: '🏦', name: 'Vault Cracker', desc: 'Crack 6 final vaults.' },
+);
+BADGES.find(b => b.id === 'all_cases').desc = 'Close every case in all seven seasons.';
+RANKS.find(r => r.min === 3000).name = 'Starlight Grand Champion';
+RANKS.push({ min: 3600, name: 'Time-Traveling Detective', e: '⏳' }, { min: 4300, name: 'Master of All Mysteries', e: '🎩' });
+
+SHOP.lenses.push({ id: 'triplelens', name: 'Triple Lock', price: 0, reward: 'triple_lock', rim: ['#ff6b6b', '#4d96ff'], sparkle: true, isNew: true });
+SHOP.pets.push(
+  { id: 'miniphoenix', e: '🐦‍🔥', name: 'Mini Tallulah', price: 0, reward: 't_unmasked', isNew: true },
+  { id: 'kitten', e: '🐈‍⬛', name: 'Lucky the Kitten', price: 0, reward: 'x_unmasked', isNew: true },
+);
+SHOP.decor.push(
+  { id: 'hourglass', e: '⌛', name: 'Giant Hourglass', price: 90, isNew: true },
+  { id: 'toytrain', e: '🚂', name: 'Toy Train', price: 150, isNew: true },
+  { id: 'moneybag', e: '💰', name: 'Treasure Sack', price: 0, reward: 'vault_cracker', isNew: true },
+);
+
+GOALS.unshift(
+  ['triple_lock', 'Crack Triple Lock safes', () => S.stats.threeStep || 0, 10],
+  ['vault_cracker', 'Final vaults cracked', () => S.stats.vaults || 0, 6],
+);
+
+/* ============================================================
    Problem generator, decoys, mistake diagnosis (pure functions)
    ============================================================ */
 
@@ -2813,10 +3589,11 @@ function makeDecoys(p) {
 }
 
 function fillText(tpl, p) {
-  return tpl.replace(/\{a\}/g, fmt(p.a)).replace(/\{b\}/g, fmt(p.b)).replace(/\{N\}/g, fmt(p.N)).replace(/\{d\}/g, fmt(p.d)).replace(/\{c\}/g, fmt(p.c));
+  return tpl.replace(/\{a\}/g, fmt(p.a)).replace(/\{b\}/g, fmt(p.b)).replace(/\{N\}/g, fmt(p.N)).replace(/\{d\}/g, fmt(p.d)).replace(/\{c\}/g, fmt(p.c)).replace(/\{e\}/g, fmt(p.e));
 }
 function equationText(p) {
   if (p.op === 'two') return `${equationText(p.steps[0])} ${OP_SYMBOL[p.steps[1].op]} ${fmt(p.c)}`;
+  if (p.op === 'three') return `${equationText(p.steps[0])} ${OP_SYMBOL[p.steps[1].op]} ${fmt(p.c)} ${OP_SYMBOL[p.steps[2].op]} ${fmt(p.e)}`;
   const s = OP_SYMBOL[p.op];
   if (p.op === 'div') return `${fmt(p.N)} ${s} ${p.d}`;
   return `${fmt(p.a)} ${s} ${fmt(p.b)}`;
@@ -2958,6 +3735,65 @@ function genTwoStep(kind, level, rng) {
   const decoys = [];
   for (const v of pool) if (v > 0 && v !== ans && !decoys.includes(v)) { decoys.push(v); if (decoys.length === 3) break; }
   return { op: 'two', kind, level, steps: [p1, p2], a: p1.a, b: p1.b, N: p1.N, d: p1.d, c, ans, decoys, mode: 'two' };
+}
+
+/* ---------- three-step "Triple Lock" problems ----------
+   kinds: mul-add-sub (a × b + c − e), mul-sub-add (a × b − c + e),
+          div-add-sub (N ÷ d + c − e), add-sub-add (a + b − c + e)
+   Each lock starts from the answer before it. Numbers stay a notch smaller. */
+function genThreeStep(kind, level, rng) {
+  level = Math.max(1, Math.min(3, Number(level) || 1));
+  const firstOp = { 'mul-add-sub': 'mul', 'mul-sub-add': 'mul', 'div-add-sub': 'div', 'add-sub-add': 'add' }[kind] || 'mul';
+  const [op2, op3] = { 'mul-add-sub': ['add', 'sub'], 'mul-sub-add': ['sub', 'add'], 'div-add-sub': ['add', 'sub'], 'add-sub-add': ['sub', 'add'] }[kind] || ['add', 'sub'];
+  const addRange = [[12, 89], [120, 900], [1200, 1899]][level - 1];
+  const cap = level === 1 ? 999 : 9999;
+  let p1, p2, p3, c, e, guard = 0;
+  const pickAdd = (x) => { const hi = Math.min(addRange[1], cap - x); return hi < addRange[0] ? null : ri(rng, addRange[0], hi); };
+  const pickSub = (x) => { if (x < 20) return null; return ri(rng, Math.max(3, Math.floor(x / 5)), x - Math.max(2, Math.floor(x / 8))); };
+  do {
+    p1 = genProblem(firstOp, level, rng);
+    if (firstOp === 'add' && p1.ans > (level === 1 ? 900 : 9000)) continue;
+    const x = p1.ans;
+    c = op2 === 'add' ? pickAdd(x) : pickSub(x); if (c == null) continue;
+    p2 = columnProblem(op2, x, c, level);
+    const y = p2.ans;
+    e = op3 === 'add' ? pickAdd(y) : pickSub(y); if (e == null) continue;
+    p3 = columnProblem(op3, y, e, level);
+    const regroups = (op2 === 'add' ? countCarries(x, c) : countBorrows(x, c)) + (op3 === 'add' ? countCarries(y, e) : countBorrows(y, e));
+    if (regroups < 1 || p3.ans < 2) continue;
+    if (new Set([p1.op === 'div' ? p1.N : p1.a, p1.op === 'div' ? p1.d : p1.b, c, e]).size < 4) continue;
+    break;
+  } while (++guard < 4000);
+  const ans = p3.ans;
+  const pool = [p2.ans, p1.ans, ...p3.decoys, ans + 10, ans - 10, ans + 100];
+  const decoys = [];
+  for (const v of pool) if (v > 0 && v !== ans && !decoys.includes(v)) { decoys.push(v); if (decoys.length === 3) break; }
+  return { op: 'three', kind, level, steps: [p1, p2, p3], a: p1.a, b: p1.b, N: p1.N, d: p1.d, c, e, ans, decoys, mode: 'three' };
+}
+
+/* ---------- final vault: three clues, one digit each (2–9) ----------
+   kinds: missing factor (? × b = p), division fact, missing number in + or − */
+function genVault(level, rng) {
+  level = Math.max(1, Math.min(3, Number(level) || 1));
+  const kinds = shuffle(rng, ['factor', 'divide', 'missing']);
+  const clues = kinds.map(kind => {
+    const ans = ri(rng, 2, 9);
+    if (kind === 'factor') {
+      const b = ri(rng, 3, 9) * (level === 3 ? 10 : 1);
+      return { kind, ans, b, p: ans * b, text: `? × ${fmt(b)} = ${fmt(ans * b)}` };
+    }
+    if (kind === 'divide') {
+      const d = ri(rng, 3, 9) * (level === 3 ? 10 : 1);
+      return { kind, ans, d, N: ans * d, text: `${fmt(ans * d)} ÷ ${fmt(d)} = ?` };
+    }
+    // missing number that crosses a ten: a + ? = s  or  a − ? = r
+    let a, guard = 0;
+    const [lo, hi] = [[21, 89], [210, 989], [2003, 9989]][level - 1];
+    do { a = ri(rng, lo, hi); } while ((level === 1 ? (a % 10) + ans < 10 : (a % 10) >= ans) && ++guard < 200);
+    if (level === 1) return { kind, ans, a, s: a + ans, text: `${fmt(a)} + ? = ${fmt(a + ans)}` };
+    return { kind, ans, a, r: a - ans, text: `${fmt(a)} − ? = ${fmt(a - ans)}` };
+  });
+  return { level, clues, code: clues.map(c => c.ans).join('') };
 }
 
 /* ============================================================
@@ -3172,7 +4008,7 @@ function defaultState() {
     decorPos: {},
     cases: CASES.map((_, i) => newCaseState(i)),
     rNotes: [],
-    stats: { ciphersSolved: 0, firstTryStreak: 0, bestFirstTryStreak: 0, carries: 0, borrows: 0, arrays: 0, deals: 0, tokensFound: 0, labSolved: 0, purchases: 0, interrogated: 0, casesClosed: 0, twoStep: 0 },
+    stats: { ciphersSolved: 0, firstTryStreak: 0, bestFirstTryStreak: 0, carries: 0, borrows: 0, arrays: 0, deals: 0, tokensFound: 0, labSolved: 0, purchases: 0, interrogated: 0, casesClosed: 0, twoStep: 0, threeStep: 0, vaults: 0 },
     daily: { last: '', streak: 0, best: 0, total: 0 },
     speed: { best: 0, rounds: 0, total: 0 },
     badges: [], finished: false,
@@ -3279,7 +4115,9 @@ const CAST_ROLES = [['felix', 'm', null], ['barnaby', 'm', null], ['penelope', '
   ['florence', 'f', /GB|IE|AU|NZ|ZA/i], ['gus', 'm', /AU|US/i], ['bertie', 'm', null], ['sasha', 'f', null], ['mimic', 'm', /GB|AU|IE/i],
   ['gloria', 'f', null], ['humphrey', 'm', /GB|AU|IE/i], ['wolfgang', 'm', null], ['clementine', 'f', /US|IE/i], ['zero', 'f', /GB|AU|IE/i],
   ['maxwell', 'm', /GB|AU|IE/i], ['gertie', 'f', null], ['pickles', 'm', /US/i], ['horace', 'm', null], ['twins', 'f', null],
-  ['bramble', 'm', null], ['marina', 'f', /GB|IE|AU|NZ|ZA/i], ['pip', 'm', null], ['stardust', 'f', /US/i], ['smolder', 'm', /GB|AU|IE/i]];
+  ['bramble', 'm', null], ['marina', 'f', /GB|IE|AU|NZ|ZA/i], ['pip', 'm', null], ['stardust', 'f', /US/i], ['smolder', 'm', /GB|AU|IE/i],
+  ['fifi', 'f', /GB|IE|AU/i], ['tobias', 'm', null], ['coco', 'm', null], ['comet', 'm', /US/i], ['tallulah', 'f', null],
+  ['caspian', 'm', null], ['rufus', 'm', /GB|AU|IE/i], ['nori', 'f', null], ['pearl', 'f', /GB|IE/i], ['xena', 'f', null]];
 let CAST = null;
 function castVoices(list) {
   const ranked = list || englishVoices();
@@ -3331,6 +4169,8 @@ function nameVoices() {
   if (typeof ZERO !== 'undefined') m.push(['Zero', ZERO.voice]);
   if (typeof TWINS !== 'undefined') m.push(['Nib', TWINS.voice], ['Nub', TWINS.voice]);
   if (typeof SMOLDER !== 'undefined') m.push(['Smolder', SMOLDER.voice]);
+  if (typeof TALLULAH !== 'undefined') m.push(['Tallulah', TALLULAH.voice]);
+  if (typeof XENA !== 'undefined') m.push(['Xena', XENA.voice]);
   m.push(['Professor', REMAINDER.voice]);
   Object.values(SUSPECTS).forEach(x => m.push([x.short, x.voice]));
   CASES.forEach(c => c.scenes.forEach(sc => m.push([sc.witness.name.split(' ')[0], sc.witness.voice])));
@@ -3364,7 +4204,7 @@ function storySegments(text) {
     if (q.length < 25 && !/[.!?,]/.test(q)) continue; // a name in quotes ("Best Fizz"), not dialogue
     if (mt.index > last) segs.push([text.slice(last, mt.index), null]);
     const sig = q.match(/—\s*([A-Z])(?:,\s*[A-Z])?\s*$/);
-    const masters = { R: REMAINDER, M: typeof MIMIC !== 'undefined' ? MIMIC : null, Z: typeof ZERO !== 'undefined' ? ZERO : null, W: typeof TWINS !== 'undefined' ? TWINS : null, D: typeof SMOLDER !== 'undefined' ? SMOLDER : null };
+    const masters = { R: REMAINDER, M: typeof MIMIC !== 'undefined' ? MIMIC : null, Z: typeof ZERO !== 'undefined' ? ZERO : null, W: typeof TWINS !== 'undefined' ? TWINS : null, D: typeof SMOLDER !== 'undefined' ? SMOLDER : null, T: typeof TALLULAH !== 'undefined' ? TALLULAH : null, X: typeof XENA !== 'undefined' ? XENA : null };
     const between = prevEnd >= 0 ? text.slice(prevEnd, mt.index) : '';
     const gap = prevEnd >= 0 && between.length < 30 && new RegExp(SPEECH_VERB).test(between);
     const voice = sig && masters[sig[1]] ? masters[sig[1]].voice : speakerFor(text.slice(re.lastIndex, re.lastIndex + 60), text.slice(Math.max(0, mt.index - 200), mt.index), prev, gap);
@@ -3484,6 +4324,8 @@ function checkStatBadges() {
   if ((st.eqFirst || 0) >= 10) earnBadge('equation_ace');
   if (st.labSolved >= 20) earnBadge('lab_20');
   if ((st.twoStep || 0) >= 10) earnBadge('double_lock');
+  if ((st.threeStep || 0) >= 10) earnBadge('triple_lock');
+  if ((st.vaults || 0) >= 6) earnBadge('vault_cracker');
   if (S.speed.best >= 10) earnBadge('speed_10');
   if (S.speed.best >= 20) earnBadge('speed_20');
   if (S.daily.best >= 3) earnBadge('daily_3');
@@ -3644,7 +4486,7 @@ function createCipher(root, p, opts) {
       root.innerHTML = `<div class="safe open ${opts.partial ? 'partial' : ''}"><div class="door" aria-hidden="true"></div>
         <div class="safe-inside"><div class="stamp cracked">${opts.partial ? esc(opts.partial) : 'CRACKED!'}</div>
         <div class="cracked-ans">${equationText(p)} = <b>${fmt(p.ans)}</b></div>
-        ${opts.partial ? '<div class="lock-next">🔐 One more lock to go!</div>' : `<div class="stars-pop">+${st.stars} ⭐</div>`}</div></div>`;
+        ${opts.partial ? `<div class="lock-next">${esc(opts.partialNext || '🔐 One more lock to go!')}</div>` : `<div class="stars-pop">+${st.stars} ⭐</div>`}</div></div>`;
       return;
     }
     const opName = OP_NAME[p.op];
@@ -3906,7 +4748,7 @@ function createEqBuilder(root, p, opts) {
       ? `<button type="button" class="eq-box empty" data-e="slot" data-k="${k}" aria-label="Empty number box">?</button>`
       : `<button type="button" class="eq-box filled" data-e="slot" data-k="${k}" aria-label="${fmt(nums[st.slots[k]])}, tap to remove">${fmt(nums[st.slots[k]])}</button>`;
     const opBox = st.op ? `<span class="eq-op filled">${OP_SYMBOL[st.op]}</span>` : `<span class="eq-op empty">?</span>`;
-    const chipBtns = chips.map(i => `<button type="button" class="eq-chip ${opts.carried === i ? 'carried' : ''}" data-e="num" data-i="${i}" ${st.slots.includes(i) ? 'disabled' : ''}>${fmt(nums[i])}${opts.carried === i ? '<small>Lock 1 answer</small>' : ''}</button>`).join('');
+    const chipBtns = chips.map(i => `<button type="button" class="eq-chip ${opts.carried === i ? 'carried' : ''}" data-e="num" data-i="${i}" ${st.slots.includes(i) ? 'disabled' : ''}>${fmt(nums[i])}${opts.carried === i ? `<small>${esc(opts.carriedLabel || 'Lock 1 answer')}</small>` : ''}</button>`).join('');
     const glow = st.misses >= 2 ? p.op : null;
     const opBtns = ['add', 'sub', 'mul', 'div'].map(o => `<button type="button" class="eq-sign ${st.op === o ? 'on' : ''} ${glow === o ? 'glow' : ''}" data-e="op" data-o="${o}" aria-pressed="${st.op === o}" aria-label="${OP_NAME[o]}">${OP_SYMBOL[o]}</button>`).join('');
     const instr = opts.intro || 'Build the equation. Tap the numbers from the clue to put them in the boxes, and pick the sign.';
@@ -3966,45 +4808,58 @@ function createEqBuilder(root, p, opts) {
 /* ============================================================
    Solve flow: equation step(s) then safe(s).
    One-step problem: build the equation, crack the safe.
-   Double Lock (two-step): Lock 1 equation (pick 2 of the 3 numbers),
-   Lock 1 safe, Lock 2 equation (Lock 1's answer and the last number), Lock 2 safe.
+   Double Lock (two-step) and Triple Lock (three-step): Lock 1 equation
+   (pick 2 of the clue's numbers), Lock 1 safe; then each next lock joins
+   the answer before it with the next number from the clue.
    ============================================================ */
+const LOCK_WORDS = ['first', 'second', 'third'];
 function solveFlow(root, p, o) {
-  // o: { lab, seedKey, tokenEmoji, skipEq, eqDone, onEqDone(r), onMiss(op), onSolved(agg) -> stars }
+  // o: { lab, seedKey, tokenEmoji, skipEq, eqDone, onEqDone(r, k), onMiss(op), onSolved(agg) -> stars }
   root.innerHTML = '';
-  const two = p.op === 'two';
-  const steps = two ? p.steps : [p];
+  const multi = p.op === 'two' || p.op === 'three';
+  const steps = multi ? p.steps : [p];
+  const n = steps.length;
   const agg = { misses: 0, capped: false, firstTry: true, eqFirst: true };
-  const nums1 = two ? [p.steps[0].op === 'div' ? p.N : p.a, p.steps[0].op === 'div' ? p.d : p.b, p.c] : null;
+  const first = steps[0];
+  const nums1 = multi ? [first.op === 'div' ? p.N : p.a, first.op === 'div' ? p.d : p.b, p.c, ...(n === 3 ? [p.e] : [])] : null;
+  const many = n === 3 ? 'THREE' : 'two';
 
   function runStep(k) {
     const sp = steps[k];
     const eqEl = document.createElement('div'), safeEl = document.createElement('div');
     eqEl.className = 'flow-eq'; safeEl.className = 'flow-safe';
     root.append(eqEl, safeEl);
+    const last = k === n - 1;
     const startSafe = () => {
       createCipher(safeEl, sp, {
         lab: o.lab, seedKey: `${o.seedKey}-${k}`, tokenEmoji: o.tokenEmoji,
-        lockLabel: two ? `LOCK ${k + 1} OF 2` : null,
-        partial: two && k === 0 ? 'LOCK 1 OPEN!' : null,
+        lockLabel: multi ? `LOCK ${k + 1} OF ${n}` : null,
+        partial: multi && !last ? `LOCK ${k + 1} OPEN!` : null,
+        partialNext: n - k - 1 === 2 ? '🔐 Two more locks to go!' : '🔐 One more lock to go!',
         onSolved(res) {
           agg.misses += res.misses; agg.capped = agg.capped || res.capped; agg.firstTry = agg.firstTry && res.firstTry;
-          if (two && k === 0) { setTimeout(() => runStep(1), 900); return 0; }
+          if (!last) { setTimeout(() => runStep(k + 1), 900); return 0; }
           return o.onSolved ? o.onSolved(agg) : 0;
         },
       });
-      setTimeout(() => { if (safeEl.isConnected && (two || !o.eqDone)) safeEl.scrollIntoView({ block: 'start', behavior: REDUCED() ? 'auto' : 'smooth' }); }, 60);
+      setTimeout(() => { if (safeEl.isConnected && (multi || !o.eqDone)) safeEl.scrollIntoView({ block: 'start', behavior: REDUCED() ? 'auto' : 'smooth' }); }, 60);
     };
-    if (o.skipEq || (!two && o.eqDone)) { startSafe(); return; }
+    if (o.skipEq || (!multi && o.eqDone)) { startSafe(); return; }
     const eqOpts = {
       onMiss: o.onMiss,
       onDone(r) { agg.eqFirst = agg.eqFirst && r.firstTry; if (o.onEqDone) o.onEqDone(r, k); startSafe(); },
     };
-    if (two && k === 0) Object.assign(eqOpts, { numbers: nums1, want: [0, 1], title: 'Lock 1 of 2 · Build the first equation', lockWord: 'first lock',
-      intro: 'This safe has two locks! The clue has three numbers. Pick the two numbers that go together first, and the sign.' });
-    if (two && k === 1) {
-      Object.assign(eqOpts, { numbers: [sp.a, sp.b], want: [0, 1], carried: 0, title: 'Lock 2 of 2 · Build the second equation', lockWord: 'second lock',
-        intro: 'Now use the Lock 1 answer and the last number from the clue. Which sign finishes the story?' });
+    if (multi && k === 0) Object.assign(eqOpts, {
+      numbers: nums1, want: [0, 1], title: `Lock 1 of ${n} · Build the first equation`, lockWord: 'first lock',
+      intro: `This safe has ${many} locks! The clue has ${n === 3 ? 'four' : 'three'} numbers. Pick the two numbers that go together first, and the sign.`,
+      wrongNumbers: `Not those two numbers. Which two numbers go together first in the story? The other ${n === 3 ? 'numbers are' : 'number is'} for the next ${n === 3 ? 'locks' : 'lock'}.`,
+    });
+    if (multi && k > 0) {
+      Object.assign(eqOpts, {
+        numbers: [sp.a, sp.b], want: [0, 1], carried: 0, carriedLabel: `Lock ${k} answer`,
+        title: `Lock ${k + 1} of ${n} · Build the ${LOCK_WORDS[k]} equation`, lockWord: `${LOCK_WORDS[k]} lock`,
+        intro: `Now use the Lock ${k} answer and the ${last ? 'last' : 'next'} number from the clue. Which sign comes next in the story?`,
+      });
       setTimeout(() => { if (eqEl.isConnected) eqEl.scrollIntoView({ block: 'start', behavior: REDUCED() ? 'auto' : 'smooth' }); }, 60);
     }
     createEqBuilder(eqEl, sp, eqOpts);
@@ -4195,13 +5050,18 @@ function ensureProblem(i, s) {
     const level = caseLevel(i, S.settings), sc = CASES[i].scenes[s];
     run.problems[s] = sc.op === 'two'
       ? genTwoStep(sc.kind, twoStepLevel(CASES[i], level), makeRng(run.seed, i, s, level, 'two'))
-      : genProblem(sc.op, level, makeRng(run.seed, i, s, level));
+      : sc.op === 'three'
+        ? genThreeStep(sc.kind, tripleLevel(level), makeRng(run.seed, i, s, level, 'three'))
+        : genProblem(sc.op, level, makeRng(run.seed, i, s, level));
     save();
   }
   return run.problems[s];
 }
 /* Double Lock numbers stay a notch smaller than one-step safes: two steps is the challenge */
 function twoStepLevel(c, level) { return Math.max(1, Math.min(3, level - (c.season <= 4 ? 2 : 1))); }
+/* Triple Lock numbers stay two notches smaller: three steps is plenty */
+function tripleLevel(level) { return Math.max(1, Math.min(3, level - 2)); }
+function isMulti(p) { return p.op === 'two' || p.op === 'three'; }
 function distinctClosed() { return S.cases.filter(c => c.status === 'closed').length; }
 
 /* ---------------- top bar ---------------- */
@@ -4280,7 +5140,7 @@ function folderHTML(c, i) {
   const lvl = caseLevel(i, S.settings);
   let status;
   if (locked) status = `🔒 Close Case ${i} to unlock`;
-  else if (cs.run && cs.run.stage !== 'closed') status = `Scene ${cs.run.scene + 1} of 4`;
+  else if (cs.run && cs.run.stage !== 'closed') status = cs.run.stage === 'vault' ? 'Final vault' : cs.run.stage === 'arrest' ? 'Ready to arrest' : `Scene ${cs.run.scene + 1} of 4`;
   else if (cs.status === 'closed') status = `Solved${cs.timesClosed > 1 ? ' ×' + cs.timesClosed : ''} · Play again`;
   else status = 'New case!';
   return `<button type="button" class="folder ${locked ? 'locked' : ''} ${cs.status === 'closed' ? 'closed' : ''}" data-action="openCase" data-arg="${i}" ${locked ? 'aria-disabled="true"' : ''}>
@@ -4344,7 +5204,7 @@ function caseHTML() {
       <div class="case-title"><span class="case-icon">${c.icon}</span><div><div class="eyebrow on-desk">Case ${i + 1}</div><h1>${esc(c.title)}</h1></div></div>
       <div class="case-meta"><div class="sdots" aria-label="Scene progress">${dots}</div><span class="pill">⭐ ${run.caseStars}</span><span class="pill">🔎 <b id="caseTokens">${S.tokens}</b></span></div>
     </div>
-    <div class="case-grid ${run.stage === 'check' || run.stage === 'arrest' ? 'focus' : ''}"><section id="stage" class="stage"></section><aside id="board" class="board" aria-label="Suspect board"></aside></div>`;
+    <div class="case-grid ${run.stage === 'check' || run.stage === 'arrest' || run.stage === 'vault' ? 'focus' : ''}"><section id="stage" class="stage"></section><aside id="board" class="board" aria-label="Suspect board"></aside></div>`;
 }
 function rerenderCase() { stopSpeech(); render(); window.scrollTo({ top: 0, behavior: REDUCED() ? 'auto' : 'smooth' }); }
 
@@ -4415,7 +5275,7 @@ function renderStage() {
       seedKey: `${run.seed}-${s}`, tokenEmoji: sc.token, eqDone: run.eqDone && run.eqDone[s],
       onMiss(op) { const el = $('#clueText'); if (el) el.innerHTML = clueHTML(text, op); },
       onEqDone(r) {
-        run.eqDone = run.eqDone || [false, false, false, false]; if (p.op !== 'two') run.eqDone[s] = true;
+        run.eqDone = run.eqDone || [false, false, false, false]; if (!isMulti(p)) run.eqDone[s] = true;
         equationStat(r); save(); const el = $('#clueText'); if (el) el.innerHTML = clueHTML(text);
       },
       onSolved(res) {
@@ -4424,6 +5284,7 @@ function renderStage() {
         run.firstTries = (run.firstTries || 0) + (res.firstTry ? 1 : 0);
         S.stats.ciphersSolved++;
         if (p.op === 'two') S.stats.twoStep = (S.stats.twoStep || 0) + 1;
+        if (p.op === 'three') S.stats.threeStep = (S.stats.threeStep || 0) + 1;
         if (res.firstTry) { S.stats.firstTryStreak++; S.stats.bestFirstTryStreak = Math.max(S.stats.bestFirstTryStreak, S.stats.firstTryStreak); } else S.stats.firstTryStreak = 0;
         awardStars(stars); checkStatBadges(); save();
         setTimeout(() => { const a = $('#afterSolve'); if (a) { a.innerHTML = afterSolveHTML(res.misses); a.scrollIntoView({ block: 'nearest', behavior: REDUCED() ? 'auto' : 'smooth' }); } renderBoard(); updateCaseHead(); }, 50);
@@ -4433,6 +5294,7 @@ function renderStage() {
     return;
   }
   if (run.stage === 'check') { st.innerHTML = checkHTML(); return; }
+  if (run.stage === 'vault') { mountVault(st); return; }
   if (run.stage === 'arrest') { st.innerHTML = arrestHTML(); return; }
   st.innerHTML = `<div class="paper"><p>This case is closed.</p><button type="button" class="btn primary" data-action="go" data-arg="map">Back to cases</button></div>`;
 }
@@ -4501,7 +5363,7 @@ function checkDone() {
     speak(SUSPECTS[newly[0]].cleared, SUSPECTS[newly[0]].voice);
   } else toast('🦊 Everyone left still matches. This clue keeps them all on the list. On to the next one!', 3600);
   ui.checkMarks = new Set();
-  if (s < 3) { run.scene++; run.stage = 'story'; } else run.stage = 'arrest';
+  if (s < 3) { run.scene++; run.stage = 'story'; } else run.stage = c.vault ? 'vault' : 'arrest';
   save(); rerenderCase();
 }
 
@@ -4610,12 +5472,15 @@ function newLabProblem() {
   if (op === 'two') {
     const kind = pick(rng, ['add-sub', 'mul-add', 'mul-sub', 'div-add']);
     p = genTwoStep(kind, S.lab.level, rng); tpl = pick(rng, LAB_TWO_TEMPLATES[kind]);
+  } else if (op === 'three') {
+    const kind = pick(rng, ['mul-add-sub', 'mul-sub-add', 'div-add-sub', 'add-sub-add']);
+    p = genThreeStep(kind, S.lab.level, rng); tpl = pick(rng, LAB_THREE_TEMPLATES[kind]);
   } else { p = genProblem(op, S.lab.level, rng); tpl = pick(rng, LAB_TEMPLATES[op]); }
   ui.lab = { p, tpl, text: fillText(tpl.text, p), solved: false };
 }
 function labHTML() {
   if (!ui.lab) newLabProblem();
-  const ops = [['mix', '🎲 Mix'], ['add', '+ Add'], ['sub', '− Subtract'], ['mul', '× Multiply'], ['div', '÷ Divide'], ['two', '🔐 Double Lock']];
+  const ops = [['mix', '🎲 Mix'], ['add', '+ Add'], ['sub', '− Subtract'], ['mul', '× Multiply'], ['div', '÷ Divide'], ['two', '🔐 Double Lock'], ['three', '🔐 Triple Lock']];
   const { p, tpl, text } = ui.lab;
   return `<section class="lab-head"><div><div class="eyebrow on-desk">Agency training lab</div><h1 class="display">Training Lab 🧪</h1><p class="on-desk-muted">Practice any skill. Every safe you crack earns stars. Hints are free in the Lab.</p></div></section>
     <div class="chip-row" role="group" aria-label="Operation">${ops.map(([id, l]) => `<button type="button" class="chip ${S.lab.op === id ? 'on' : ''}" data-action="labOp" data-arg="${id}" aria-pressed="${S.lab.op === id}">${l}</button>`).join('')}</div>
@@ -4626,13 +5491,14 @@ function labHTML() {
 function mountLab() {
   const { p, text } = ui.lab;
   solveFlow($('#cipherRoot'), p, {
-    lab: true, seedKey: 'lab', tokenEmoji: LAB_TOKENS[p.op === 'two' ? p.steps[0].op : p.op], eqDone: ui.lab.eqDone,
+    lab: true, seedKey: 'lab', tokenEmoji: LAB_TOKENS[isMulti(p) ? p.steps[0].op : p.op], eqDone: ui.lab.eqDone,
     onMiss(op) { const el = $('#clueText'); if (el) el.innerHTML = clueHTML(text, op); },
-    onEqDone(r) { if (p.op !== 'two') ui.lab.eqDone = true; equationStat(r); save(); const el = $('#clueText'); if (el) el.innerHTML = clueHTML(text); },
+    onEqDone(r) { if (!isMulti(p)) ui.lab.eqDone = true; equationStat(r); save(); const el = $('#clueText'); if (el) el.innerHTML = clueHTML(text); },
     onSolved(res) {
-      const stars = starsFor(res.misses, res.capped, true) * (p.op === 'two' ? 2 : 1);
+      const stars = starsFor(res.misses, res.capped, true) * (p.op === 'two' ? 2 : p.op === 'three' ? 3 : 1);
       S.stats.labSolved++; S.stats.ciphersSolved++;
       if (p.op === 'two') S.stats.twoStep = (S.stats.twoStep || 0) + 1;
+      if (p.op === 'three') S.stats.threeStep = (S.stats.threeStep || 0) + 1;
       if (res.firstTry) { S.stats.firstTryStreak++; S.stats.bestFirstTryStreak = Math.max(S.stats.bestFirstTryStreak, S.stats.firstTryStreak); } else S.stats.firstTryStreak = 0;
       awardStars(stars); checkStatBadges(); save(); ui.lab.solved = true;
       setTimeout(() => { const a = $('#afterSolve'); if (a) { a.innerHTML = `<div class="after-solve"><p class="felix-line">🦊 “${res.misses === 0 ? 'Perfect crack!' : 'Cracked it! Practice makes detectives.'}” <span class="muted">Lab puzzles solved: ${S.stats.labSolved}</span></p><button type="button" class="btn primary big" data-action="labNext" data-focus>Next puzzle ▶</button></div>`; a.scrollIntoView({ block: 'nearest', behavior: REDUCED() ? 'auto' : 'smooth' }); } }, 50);
@@ -4713,6 +5579,7 @@ const DECOR_SLOTS = {
   tent:    { x: 73, y: 14, sz: 12 }, slide: { x: 33, y: 14, sz: 10 }, carousel: { x: 40, y: 16, sz: 9 }, bowling: { x: 62, y: 0, sz: 6 },
   skateboard: { x: 45, y: 0, sz: 6 }, calendar: { x: 60, y: 40, sz: 6 }, hoop: { x: 74, y: 52, sz: 8 }, rainbow: { x: 5, y: 44, sz: 9 },
   pinata:  { x: 64, y: 74, sz: 8, cls: 'hang' }, planets: { x: 93, y: 74, sz: 8, cls: 'hang float' },
+  hourglass: { x: 84, y: 34, sz: 7 }, toytrain: { x: 54, y: 0, sz: 8 }, moneybag: { x: 28, y: 0, sz: 6 },
 };
 function decorPos(id) { const p = DECOR_SLOTS[id] || { x: 50, y: 30, sz: 9 }; const m = (S.decorPos || {})[id]; return m ? { ...p, x: m.x, y: m.y } : p; }
 function treehouseHTML() {
@@ -5106,6 +5973,90 @@ document.addEventListener('keydown', (e) => {
   if (/^[0-9]$/.test(e.key)) speedKey(e.key);
   else if (e.key === 'Backspace') speedKey('back');
   else if (e.key === 'Enter') { e.preventDefault(); speedKey('go'); }
+});
+
+/* ============================================================
+   Final vault (Seasons 6–7): after the last suspect check, the treasure
+   is locked in a vault. Three clues on the door; each answer is one
+   number of the three-number code.
+   ============================================================ */
+ui.vault = null; // { key, entry: [d|null x3], sel, wrong: Set, misses }
+
+function caseVault(i) {
+  const run = S.cases[i].run;
+  if (!run.vault) { run.vault = genVault(caseLevel(i, S.settings), makeRng(run.seed, i, 'vault')); save(); }
+  return run.vault;
+}
+function vaultSpoken(cl) {
+  if (cl.kind === 'factor') return `What number times ${cl.b} equals ${cl.p}?`;
+  if (cl.kind === 'divide') return `${cl.N} divided by ${cl.d} equals what number?`;
+  return cl.s != null ? `${cl.a} plus what number equals ${cl.s}?` : `${cl.a} minus what number equals ${cl.r}?`;
+}
+function vaultHint(cl) {
+  if (cl.kind === 'factor') return cl.b >= 10
+    ? `What number times <b>${fmt(cl.b)}</b> makes <b>${fmt(cl.p)}</b>? Count by ${fmt(cl.b)}s: ${fmt(cl.b)}, ${fmt(cl.b * 2)}, ${fmt(cl.b * 3)}...`
+    : `What number times <b>${cl.b}</b> makes <b>${cl.p}</b>? Count by ${cl.b}s on your fingers: ${cl.b}, ${cl.b * 2}, ${cl.b * 3}...`;
+  if (cl.kind === 'divide') return `Share <b>${fmt(cl.N)}</b> into <b>${fmt(cl.d)}</b> equal groups. Or think: ${fmt(cl.d)} times what makes ${fmt(cl.N)}?`;
+  return cl.s != null ? `Count up from <b>${fmt(cl.a)}</b> to <b>${fmt(cl.s)}</b>. How many steps is that?` : `Count up from <b>${fmt(cl.r)}</b> to <b>${fmt(cl.a)}</b>. How many steps is that?`;
+}
+function vaultClueHTML(cl) { return esc(cl.text).replace('?', '<span class="vq">?</span>'); }
+
+function mountVault(st) {
+  const { i, c, run } = curCase();
+  const v = caseVault(i);
+  if (!ui.vault || ui.vault.key !== `${i}-${run.seed}`) ui.vault = { key: `${i}-${run.seed}`, entry: [null, null, null], sel: 0, wrong: new Set(), misses: 0 };
+  const u = ui.vault;
+  if (run.vaultDone) {
+    st.innerHTML = `<section class="paper vault-card"><div class="eyebrow">Final vault · ${c.vault.e} ${esc(c.vault.name)}</div>
+      <div class="vault-open"><div class="vault-door open" aria-hidden="true"><span>${v.code.split('').join('</span><span>')}</span></div><div class="vault-treasure">${c.icon}<p>You found <b>${esc(c.treasure)}</b>!</p><p class="gold">+${run.vaultStars || 0} ⭐</p></div></div>
+      <div class="stage-actions"><button type="button" class="btn primary big" data-action="toStage" data-arg="arrest" data-focus>Now, the arrest! 🚔</button></div></section>`;
+    return;
+  }
+  const dials = [0, 1, 2].map(k => `<button type="button" class="vdial ${u.sel === k ? 'sel' : ''} ${u.wrong.has(k) ? 'bad' : ''} ${u.entry[k] != null ? 'set' : ''}" data-action="vaultSel" data-arg="${k}" aria-label="Number ${k + 1} of the code: ${u.entry[k] ?? 'empty'}">${u.entry[k] ?? '·'}</button>`).join('');
+  const clues = v.clues.map((cl, k) => `<button type="button" class="vclue ${u.sel === k ? 'sel' : ''} ${u.wrong.has(k) ? 'bad' : ''}" data-action="vaultSel" data-arg="${k}"><span class="vnum">Number ${k + 1}</span><span class="veq">${vaultClueHTML(cl)}</span>${u.entry[k] != null ? `<span class="vgot">? = ${u.entry[k]}</span>` : ''}</button>`).join('');
+  const keys = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => `<button type="button" class="key" data-action="vaultKey" data-arg="${n}">${n}</button>`).join('');
+  const ready = u.entry.every(x => x != null);
+  const wrongTips = [...u.wrong].map(k => `<p><b>Number ${k + 1}:</b> ${vaultHint(v.clues[k])}</p>`).join('');
+  const intro = `Only one suspect is left, but ${c.treasure} is locked inside ${c.vault.name}! Three clues are scratched on the door. Each answer is one number of the code.`;
+  st.innerHTML = `<section class="paper vault-card">
+    <div class="eyebrow">Final vault · Crack the code</div>
+    <h2>${c.vault.e} ${esc(c.vault.name[0].toUpperCase() + c.vault.name.slice(1))}</h2>
+    <p>${esc(intro)} ${sayBtn(intro + ' ' + v.clues.map((cl, k) => `Number ${k + 1}: ${vaultSpoken(cl)}`).join(' '), NARRATOR, 'Read the vault clues')}</p>
+    <div class="vault-door" role="group" aria-label="The code">${dials}</div>
+    <div class="vclues">${clues}</div>
+    <p class="muted tiny center-row">Tap a clue, then tap its answer.</p>
+    <div class="keypad vkeys">${keys}</div>
+    ${wrongTips ? `<div class="coach miss"><span class="coach-e">🦊</span><span>${wrongTips}</span></div>` : ''}
+    <div class="stage-actions"><button type="button" class="btn primary big" data-action="vaultOpen" ${ready ? '' : 'disabled'}>Open the vault 🔓</button></div>
+  </section>`;
+}
+function vaultKey(n) {
+  const u = ui.vault; if (!u) return;
+  u.entry[u.sel] = Number(n); u.wrong.delete(u.sel); SFX.click();
+  const next = [0, 1, 2].find(k => k > u.sel && u.entry[k] == null) ?? [0, 1, 2].find(k => u.entry[k] == null);
+  if (next != null) u.sel = next;
+  mountVault($('#stage'));
+}
+function vaultOpen() {
+  const { i, run } = curCase(); const v = caseVault(i); const u = ui.vault;
+  u.wrong = new Set(v.clues.map((cl, k) => (u.entry[k] === cl.ans ? -1 : k)).filter(k => k >= 0));
+  if (u.wrong.size) {
+    u.misses++; SFX.boop(); u.sel = [...u.wrong][0];
+    mountVault($('#stage'));
+    const d = $('.vault-door'); if (d) { d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake'); }
+    return;
+  }
+  const stars = Math.max(5, 15 - 3 * u.misses);
+  run.vaultDone = true; run.vaultStars = stars; run.caseStars += stars;
+  S.stats.vaults = (S.stats.vaults || 0) + 1;
+  awardStars(stars); checkStatBadges(); save();
+  SFX.fanfare(); confetti();
+  mountVault($('#stage')); updateCaseHead();
+}
+Object.assign(ACTIONS, {
+  vaultSel: (a) => { if (ui.vault) { ui.vault.sel = Number(a); mountVault($('#stage')); } },
+  vaultKey: (a) => vaultKey(a),
+  vaultOpen: () => vaultOpen(),
 });
 
 </script>
