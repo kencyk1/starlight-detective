@@ -107,6 +107,14 @@ select.text-input { font-size: 17px; appearance: auto; }
 .nav { display: flex; gap: 4px; margin-left: auto; }
 .nav-btn { min-height: 44px; padding: 6px 12px; border-radius: 12px; background: transparent; color: var(--on-desk-muted); border: 0; display: flex; align-items: center; gap: 6px; font-weight: 700; cursor: pointer; }
 .nav-btn.on { background: var(--desk-3); color: var(--on-desk); }
+.shop-locked { max-width: 620px; margin: 8px auto 0; text-align: center; display: grid; gap: 12px; justify-items: center; }
+.shop-locked h1 { margin: 0; text-wrap: balance; color: var(--ink); font-size: clamp(26px, 5vw, 36px); }
+.shop-locked p { margin: 0; line-height: 1.55; }
+.shop-locked .chal-stats { justify-content: center; }
+.closed-modal .btn.ghost { color: var(--ink); box-shadow: inset 0 0 0 2px rgba(31,42,68,.3); }
+.lock-art { position: relative; font-size: 72px; line-height: 1; }
+.lock-art span { position: absolute; right: -14px; bottom: -6px; font-size: 38px; }
+
 .nav-e { font-size: 20px; }
 .hud { display: flex; gap: 6px; align-items: center; }
 .parent-gear { -webkit-touch-callout: none; position: relative; width: 44px; height: 44px; border-radius: 50%; border: 0; background: transparent; cursor: pointer; font-size: 20px; display: grid; place-items: center; touch-action: none; -webkit-user-select: none; user-select: none; }
@@ -4002,10 +4010,11 @@ function defaultState() {
     v: 2,
     profile: { name: '', animal: '🐶', setupDone: false },
     starsBalance: 0, starsEarned: 0, tokens: 3,
-    settings: { level: 'auto', autoRead: false, sound: true, voiceRate: 1, voiceName: '', unlockAll: false },
+    settings: { level: 'auto', autoRead: false, sound: true, voiceRate: 1, voiceName: '', unlockAll: false, shopGate: true },
     owned: { hats: ['none', 'cap'], coats: ['trench'], lenses: ['brass'], decor: [], glasses: ['none'], pets: ['none'] },
     equipped: { hat: 'cap', coat: 'trench', lens: 'brass', glasses: 'none', pet: 'none' },
     decorPos: {},
+    shopPass: false, shopVisited: false,
     cases: CASES.map((_, i) => newCaseState(i)),
     rNotes: [],
     stats: { ciphersSolved: 0, firstTryStreak: 0, bestFirstTryStreak: 0, carries: 0, borrows: 0, arrays: 0, deals: 0, tokensFound: 0, labSolved: 0, purchases: 0, interrogated: 0, casesClosed: 0, twoStep: 0, threeStep: 0, vaults: 0 },
@@ -4307,7 +4316,7 @@ function earnBadge(id) {
   S.badges.push(id); save();
   setTimeout(() => { SFX.chime(); toast(`<span class="toast-badge">${b.e}</span> New badge: <b>${esc(b.name)}</b>`, 3600); }, 600);
   const gifts = Object.values(SHOP).flat().filter(it => it.reward === id);
-  if (gifts.length) setTimeout(() => toast(`🎁 You unlocked ${gifts.length > 1 ? 'rewards' : 'a reward'}: <b>${gifts.map(g => esc(g.name)).join('</b> and <b>')}</b>! Claim ${gifts.length > 1 ? 'them' : 'it'} in the Gadget Shop.`, 4200), 2200);
+  if (gifts.length) setTimeout(() => toast(`🎁 You unlocked ${gifts.length > 1 ? 'rewards' : 'a reward'}: <b>${gifts.map(g => esc(g.name)).join('</b> and <b>')}</b>! Claim ${gifts.length > 1 ? 'them' : 'it'} in the Gadget Shop${shopOpen() ? '' : ' after you close a case'}.`, 4200), 2200);
 }
 function checkStatBadges() {
   const st = S.stats;
@@ -5066,7 +5075,7 @@ function distinctClosed() { return S.cases.filter(c => c.status === 'closed').le
 
 /* ---------------- top bar ---------------- */
 function topbarHTML() {
-  const nav = [['map', '🗂️', 'Cases'], ['lab', '🧪', 'Lab'], ['challenges', '🏆', 'Challenges'], ['shop', '🛍️', 'Shop'], ['treehouse', '🌳', 'Treehouse']];
+  const nav = [['map', '🗂️', 'Cases'], ['lab', '🧪', 'Lab'], ['challenges', '🏆', 'Challenges'], ['shop', shopOpen() ? '🛍️' : '🔒', 'Shop'], ['treehouse', '🌳', 'Treehouse']];
   const active = S.screen === 'case' ? 'map' : S.screen;
   return `<header class="topbar"><div class="topbar-in">
     <button type="button" class="brand" data-action="go" data-arg="map" aria-label="Starlight Detective Agency: case map"><span class="brand-mark">🔦</span><span class="brand-text">Starlight<small>Detective Agency</small></span></button>
@@ -5091,7 +5100,7 @@ function render() {
   switch (S.screen) {
     case 'case': html = S.caseIdx != null && S.cases[S.caseIdx].run ? caseHTML() : mapHTML(); break;
     case 'lab': html = labHTML(); break;
-    case 'shop': html = shopHTML(); break;
+    case 'shop': html = shopOpen() ? shopHTML() : shopLockedHTML(); break;
     case 'treehouse': html = treehouseHTML(); break;
     case 'challenges': html = challengesHTML(); break;
     default: html = mapHTML();
@@ -5105,8 +5114,33 @@ function navigate(screen) {
   stopSpeech(); stopSpeed();
   ui.chal = null;
   if (!$('#modal-root').hidden) closeModal();
+  if (screen === 'case' && S.shopVisited) { S.shopPass = false; S.shopVisited = false; }
   S.screen = screen; save(); render();
   window.scrollTo({ top: 0 });
+}
+/* The Gadget Shop opens as a reward: one shopping trip after each closed case.
+   The trip lasts until the detective starts another case (after visiting the shop). */
+function shopOpen() { return !S.settings.shopGate || S.shopPass; }
+function currentCaseIdx() {
+  let i = S.cases.findIndex(cs => cs.run && cs.run.stage !== 'closed');
+  if (i < 0) i = S.cases.findIndex(cs => cs.status === 'open');
+  return i;
+}
+function shopLockedHTML() {
+  const i = currentCaseIdx(), cs = i >= 0 ? S.cases[i] : null;
+  const where = cs && cs.run && cs.run.stage !== 'closed'
+    ? (cs.run.stage === 'vault' ? 'the final vault' : cs.run.stage === 'arrest' ? 'the arrest' : `scene ${cs.run.scene + 1} of 4`) : null;
+  const waiting = Object.entries(SHOP).some(([cat, list]) => list.some(it => it.reward && S.badges.includes(it.reward) && !S.owned[cat].includes(it.id)));
+  return `<section class="paper shop-locked">
+      <div class="lock-art" aria-hidden="true">🛍️<span>🔒</span></div>
+      <div class="eyebrow">Gadget shop</div>
+      <h1 class="display">Opens after you close a case</h1>
+      <p>Finish the case you're on: crack the safes, catch the thief, and you earn a <b>shopping trip</b> to spend your stars.</p>
+      <p class="chal-stats"><span>⭐ Saved up <b>${S.starsBalance}</b></span>${waiting ? '<span>🎁 <b>A reward</b> is waiting for you</span>' : ''}</p>
+      ${i >= 0 ? `<div class="row-btns"><button type="button" class="btn primary big" data-action="openCase" data-arg="${i}" data-focus>${where ? `Back to Case ${i + 1} ▶` : `Start Case ${i + 1} ▶`}</button></div>
+      <p class="muted tiny">Case ${i + 1}: ${esc(CASES[i].title)}${where ? `, you're at ${where}` : ''}.</p>`
+      : `<div class="row-btns"><button type="button" class="btn primary big" data-action="go" data-arg="map" data-focus>Pick a case to replay ▶</button></div>`}
+    </section>`;
 }
 
 /* ---------------- welcome ---------------- */
@@ -5417,6 +5451,7 @@ function closeCaseFlow() {
   run.caseStars += 20; awardStars(20);
   if (!S.rNotes.includes(i)) S.rNotes.push(i);
   cs.status = 'closed'; cs.timesClosed++; run.stage = 'closed';
+  S.shopPass = true; S.shopVisited = false;
   let unlocked = null;
   if (i + 1 < CASES.length && S.cases[i + 1].status === 'locked') { S.cases[i + 1].status = 'open'; unlocked = i + 1; }
   if (c.finale) { if (c.season === 1) S.finished = true; earnBadge(c.finaleBadge || 'r_unmasked'); }
@@ -5430,7 +5465,8 @@ function closeCaseFlow() {
     ${unlocked != null ? `<p>📂 <b>Case ${unlocked + 1}</b> is open: ${esc(CASES[unlocked].title)}</p>` : ''}
     ${c.finale ? `<p class="gold">${se.seal} You earned the <b>${esc(se.award)}</b>! Your certificate is waiting in the Treehouse.</p>` : ''}
     ${unlocked != null && CASES[unlocked].season !== c.season ? `<p class="gold">🎉 <b>Season ${CASES[unlocked].season}: ${esc(SEASONS[CASES[unlocked].season - 1].title)}</b> is open! New suspects are waiting.</p>` : ''}
-    <div class="row-btns"><button type="button" class="btn primary" data-action="go" data-arg="${c.finale ? 'treehouse' : 'map'}" data-focus>${c.finale ? 'See my certificate 🌳' : 'Back to the case map'}</button></div></div>`, { closable: false, cls: 'wide' });
+    ${S.settings.shopGate ? `<p>🛍️ <b>The Gadget Shop is open!</b> Spend your stars before you start your next case.</p>` : ''}
+    <div class="row-btns"><button type="button" class="btn primary" data-action="go" data-arg="${c.finale ? 'treehouse' : 'map'}" data-focus>${c.finale ? 'See my certificate 🌳' : 'Back to the case map'}</button>${S.settings.shopGate ? '<button type="button" class="btn ghost" data-action="go" data-arg="shop">Go shopping 🛍️</button>' : ''}</div></div>`, { closable: false, cls: 'wide' });
 }
 
 /* ----- suspect board ----- */
@@ -5517,6 +5553,7 @@ function shopVisual(cat, it) {
   return `<span class="item-e">${it.e || '🚫'}</span>`;
 }
 function shopHTML() {
+  if (S.settings.shopGate && S.shopPass && !S.shopVisited) { S.shopVisited = true; save(); }
   const tab = ui.shopTab; const [, , , slot] = SHOP_TABS.find(t => t[0] === tab);
   const items = SHOP[tab].map(it => {
     const owned = S.owned[tab].includes(it.id), worn = slot && S.equipped[slot] === it.id;
@@ -5532,7 +5569,8 @@ function shopHTML() {
   return `<section class="shop-head">
       <div class="shop-preview">${characterSVG({ size: 150 })}${sidekickHTML()}</div>
       <div><div class="eyebrow on-desk">Gadget shop</div><h1 class="display">Spend your stars</h1><p class="on-desk-muted">You have <b class="brass">⭐ ${S.starsBalance}</b> to spend. Reward items are free, but you earn them with badges.</p>
-      ${waiting ? '<p class="reward-waiting">🎁 You have a reward waiting to be claimed!</p>' : ''}</div>
+      ${waiting ? '<p class="reward-waiting">🎁 You have a reward waiting to be claimed!</p>' : ''}
+      ${S.settings.shopGate ? '<p class="on-desk-muted tiny">🛍️ Shopping trip! The shop closes when you start your next case.</p>' : ''}</div>
     </section>
     <div class="tabs" role="tablist">${SHOP_TABS.map(([id, e, l]) => `<button type="button" role="tab" class="tab ${tab === id ? 'on' : ''}" aria-selected="${tab === id}" data-action="shopTab" data-arg="${id}">${e} ${l}</button>`).join('')}</div>
     <div class="items">${items}</div>`;
@@ -5635,7 +5673,9 @@ function parentHTML() {
       <div class="row-btns left"><button type="button" class="btn small ghost" data-action="testVoice">Hear the story voice 🔊</button><button type="button" class="btn small ghost" data-action="testCast">Hear the cast 🎭</button></div>
       <p class="muted tiny">The game picks the best voice this device lets websites use, and characters get other voices from the same list. On iPad, Apple only lets web apps use its built-in voices: Premium voices you download in Settings (like Ava) won't appear here. To hear a story in a downloaded voice, turn on <b>Settings → Accessibility → Spoken Content → Speak Selection</b>, then press and hold a word in the story, drag to select the text, and tap <b>Speak</b>.</p>` : '<p class="muted tiny">This browser can\'t read aloud.</p>'}
       <label class="chk"><input type="checkbox" id="pSound" ${S.settings.sound ? 'checked' : ''}><span>Sound effects</span></label></fieldset>
-    <fieldset><legend>Cases</legend><label class="chk"><input type="checkbox" id="pUnlock" ${S.settings.unlockAll ? 'checked' : ''}><span>Unlock all cases</span></label></fieldset>
+    <fieldset><legend>Cases</legend><label class="chk"><input type="checkbox" id="pUnlock" ${S.settings.unlockAll ? 'checked' : ''}><span>Unlock all cases</span></label>
+      <label class="chk"><input type="checkbox" id="pShopGate" ${S.settings.shopGate ? 'checked' : ''}><span>Open the Gadget Shop only after a case is closed</span></label>
+      <p class="muted tiny">Each closed case earns one shopping trip. The trip ends when your detective visits the shop and then starts another case.</p></fieldset>
     <div class="danger"><button type="button" class="btn small danger-btn" data-action="resetAsk">Erase all progress…</button>
       <div id="resetConfirm" hidden><p><b>Are you sure?</b> This erases stars, cases, badges and shop items saved in this browser.</p><div class="row-btns"><button type="button" class="btn small danger-btn" data-action="resetDo">Yes, erase everything</button><button type="button" class="btn small ghost" data-action="resetCancel">Keep my progress</button></div></div></div>
     <p class="muted tiny">Progress is saved in this browser on this device only.</p>
@@ -5695,8 +5735,8 @@ const ACTIONS = {
   shopTab: (a) => { ui.shopTab = a; render(); },
   decorEdit: () => { ui.decorEdit = !ui.decorEdit; SFX.click(); render(); },
   decorReset: () => { S.decorPos = {}; save(); SFX.tumbler(); render(); },
-  buy: (a) => buy(a),
-  equip: (a) => equip(a),
+  buy: (a) => { if (shopOpen()) buy(a); },
+  equip: (a) => { if (shopOpen()) equip(a); },
   gearTap: () => { if (ui.holdDone) { ui.holdDone = false; return; } toast('Grown-ups: press and hold ⚙️ for 2 seconds.'); },
   testVoice: () => speak('Behind the museum is a quiet garden with a lily pond. A path of flat stepping stones crosses the water. Somebody ran across them last night, in a big hurry!', NARRATOR),
   testCast: () => speakAll([["Hello, Detective! I'm Inspector Felix.", FELIX.voice], ...[...SEASONS].reverse().find(se => S.cases[CASES.findIndex(c => c.season === se.n)].status !== 'locked').suspects.map(id => [SUSPECTS[id].catch, SUSPECTS[id].voice])]),
@@ -5726,6 +5766,7 @@ document.addEventListener('change', (e) => {
   else if (t.id === 'pAuto') { S.settings.autoRead = t.checked; save(); }
   else if (t.id === 'pSound') { S.settings.sound = t.checked; save(); if (t.checked) SFX.chime(); }
   else if (t.id === 'pUnlock') { S.settings.unlockAll = t.checked; save(); }
+  else if (t.id === 'pShopGate') { S.settings.shopGate = t.checked; save(); }
   else if (t.id === 'pVoice') { S.settings.voiceName = t.value; CAST = null; save(); speak('This is how the stories will sound.', NARRATOR); }
 });
 document.addEventListener('input', (e) => {

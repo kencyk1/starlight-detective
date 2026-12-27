@@ -1,6 +1,6 @@
 /* Starlight Detective Agency: offline support.
    The page itself is network-first (new versions arrive when online); everything else is cache-first. */
-const CACHE = 'starlight-7dcf9957a7';
+const CACHE = 'starlight-74a567c9bd';
 const ASSETS = [
   "./",
   "./index.html",
